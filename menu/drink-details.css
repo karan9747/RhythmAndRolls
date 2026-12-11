@@ -12,7 +12,7 @@ body:has(#drink-detail[open]){overflow:hidden}
 .detail-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#f2d5a8;font-size:12px;letter-spacing:.06em}
 #detail-name{margin:14px 0;font-size:clamp(36px,6vw,64px);line-height:1.04}
 #detail-tasting{color:#efd2ab;font:italic 18px/1.45 Georgia,serif}
-#detail-photo:not([hidden]){display:block;width:100%;height:clamp(150px,27vh,235px);object-fit:cover;object-position:50% 52%}
+#detail-photo{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
 .detail-copy{padding:22px clamp(20px,5vw,46px)}
 .detail-copy h3{font:600 12px/1.5 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#803f30;margin:16px 0 6px}
 .detail-copy h3:first-child{margin-top:0}

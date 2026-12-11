@@ -1,4 +1,4 @@
-import profiles from './drink-profiles.js';
+import profiles from './drink-profiles.js?v=photos1';
 
 const dialog = document.querySelector('#drink-detail');
 const closeButton = dialog.querySelector('.close-detail');
@@ -29,8 +29,8 @@ function display(row) {
   write('detail-spec-label', panel.id === 'cocktails' ? 'Ingredients' : 'The pour');
   write('detail-spec', panel.id === 'cocktails' ? description : [category, serving || description].join(' · '));
   const photo = dialog.querySelector('#detail-photo');
-  photo.hidden = name !== 'The Coltrane';
-  if (!photo.hidden && !photo.hasAttribute('src')) photo.src = 'coltrane-detail.jpg';
+  photo.alt = profile.image.alt;
+  photo.src = profile.image.file;
   dialog.scrollTop = 0;
 }
 
