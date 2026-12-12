@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily menu visitors · Rhythm &amp; Rails</title>
+<link rel="icon" href="https://rhythmnrails.com/rhythm-rails-logo.png">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #faf5eb; color: #19392f; font: 1rem/1.5 system-ui, sans-serif }
+main { max-width: 42rem; margin: auto; padding: clamp(1.5rem,6vw,4rem) 1.25rem }
+header { display: flex; gap: .7rem; align-items: center; font-weight: 650 }
+header img { border-radius: .4rem }
+h1 { font: 600 clamp(2.2rem,7vw,3.6rem)/1.1 Georgia, serif; margin: 2.2rem 0 .65rem }
+p { margin: 0 0 1.6rem }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+th, td { padding: .85rem 1rem; text-align: left; border-bottom: 1px solid #c9cebd }
+thead { background: #19392f; color: white }
+th:last-child, td:last-child { text-align: right }
+</style>
+</head>
+<body><main>
+<header><img src="https://rhythmnrails.com/rhythm-rails-logo.png" width="42" height="42" alt="">Rhythm &amp; Rails</header>
+<h1>Daily menu visitors</h1>
+<p>Each browser counts once per day, in Central Time.</p>
+<table aria-label="Daily menu visitors"><thead><tr><th scope="col">Date</th><th scope="col">Visitors</th></tr></thead><tbody id="totals"></tbody></table>
+<p id="status" role="status">Loading totals…</p>
+<script type="module">
+const status = document.querySelector('#status');
+const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+let loading = false;
+async function refresh() {
+  if (loading || document.hidden) return;
+  loading = true;
+  try {
+    const response = await fetch('totals', {cache: 'no-store'});
+    if (!response.ok) throw new Error();
+    const days = await response.json();
+    const rows = document.createDocumentFragment();
+    for (const {day, visitors} of days) {
+      const row = document.createElement('tr');
+      row.insertCell().textContent = dateFormat.format(new Date(day + 'T00:00:00Z'));
+      row.insertCell().textContent = visitors.toLocaleString('en-US');
+      rows.append(row);
+    }
+    document.querySelector('#totals').replaceChildren(rows);
+    status.textContent = days.length ? 'Updates every 15 seconds.' : 'No visits recorded yet.';
+  } catch {
+    status.textContent = 'Update unavailable. Retrying automatically…';
+  } finally {
+    loading = false;
+  }
+}
+refresh();
+setInterval(refresh, 15000);
+document.addEventListener('visibilitychange', refresh);
+</script>
+</main></body>
+</html>
