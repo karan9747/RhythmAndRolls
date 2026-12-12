@@ -4,6 +4,19 @@ const dialog = document.querySelector('#drink-detail');
 const closeButton = dialog.querySelector('.close-detail');
 const nextButton = dialog.querySelector('.next-detail');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const toolbar = dialog.querySelector('.detail-tools');
+const title = dialog.querySelector('#detail-name');
+const price = dialog.querySelector('#detail-price');
+
+function updatePinnedTitle() {
+  if (!dialog.open) return;
+  const hiddenBelowBar = Math.max(title.getBoundingClientRect().bottom, price.getBoundingClientRect().bottom) <= toolbar.getBoundingClientRect().bottom;
+  toolbar.classList.toggle('show-summary', hiddenBelowBar);
+}
+dialog.addEventListener('scroll', updatePinnedTitle, {passive:true});
+const sizeObserver = new ResizeObserver(updatePinnedTitle);
+for (const element of [dialog, toolbar, title, price]) sizeObserver.observe(element);
+
 let current;
 let opener;
 
@@ -22,6 +35,9 @@ function display(row) {
   const serving = group.querySelector(':scope > div p')?.textContent;
   write('detail-name', name);
   write('detail-price', row.querySelector('.item > span').textContent);
+  write('summary-name', name);
+  write('summary-price', price.textContent);
+  toolbar.classList.remove('show-summary');
   write('detail-category', panel.getAttribute('aria-label') + ' / ' + category);
   write('detail-story', profile.story);
   write('detail-tasting', profile.tasting);
