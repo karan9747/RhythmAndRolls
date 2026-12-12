@@ -6,7 +6,16 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 export default {
   async fetch(request, env) {
     const origin = "https://rhythmnrails.com";
-    if (new URL(request.url).pathname !== "/visit" || request.method !== "POST" ||
+    const path = new URL(request.url).pathname;
+    if (path === "/daily-visitors" && request.method === "GET") {
+      const { results } = await env.DB.prepare(
+        "SELECT day, visitors FROM daily_visitors ORDER BY day DESC"
+      ).all();
+      return Response.json(results, {
+        headers: { "Access-Control-Allow-Origin": origin, "Cache-Control": "public, max-age=30" }
+      });
+    }
+    if (path !== "/visit" || request.method !== "POST" ||
         request.headers.get("Origin") !== origin) {
       return new Response(null, { status: 404 });
     }
