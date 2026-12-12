@@ -69,7 +69,18 @@ dialog.addEventListener('click', event => {
   if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
 });
 dialog.addEventListener('close', () => opener?.focus({preventScroll:true}));
-nextButton.addEventListener('click', () => {
+let advancing = false;
+nextButton.addEventListener('click', async () => {
+  if (advancing) return;
+  const previous = current;
+  if (!reducedMotion.matches) {
+    advancing = true;
+    await nextButton.animate([
+      {transform:'translateX(0)'}, {transform:'translateX(6px)'}, {transform:'translateX(0)'}
+    ], {duration:170, easing:'ease-out'}).finished;
+    advancing = false;
+    if (!dialog.open || current !== previous) return;
+  }
   const rows = Array.from(current.closest('.panel').querySelectorAll('li'));
   display(rows[(rows.indexOf(current) + 1) % rows.length]);
   closeButton.focus({preventScroll:true});

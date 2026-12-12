@@ -7,16 +7,26 @@ body:has(#drink-detail[open]){overflow:hidden}
 #drink-detail{margin:auto;padding:0;width:min(660px,calc(100% - 32px));max-width:none;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;background:#fbf5e9;color:#33221e;border:1px solid #bd9c78;border-radius:12px;box-shadow:0 28px 100px #1c0d0b75}
 #drink-detail::backdrop{background:#1a100fbd}
 .detail-tools{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:4px 14px 4px 24px;background:#301b1b;color:#fff5e4;font:18px Georgia,serif}
+.detail-tools img{display:block;border-radius:50%}
 .close-detail{width:44px;height:44px;border:none;background:transparent;color:#fff5e4;font-size:30px}
 #drink-detail .detail-intro{display:block;position:static;padding:30px clamp(20px,5vw,46px);background:#421e20;color:#fff4df}
 .detail-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#f2d5a8;font-size:12px;letter-spacing:.06em}
-#detail-name{margin:14px 0;font-size:clamp(36px,6vw,64px);line-height:1.04}
+#detail-price{flex:none;font:700 clamp(28px,4vw,38px)/1 Georgia,serif;letter-spacing:-.03em}
+#detail-name{margin:14px 0;font-size:clamp(42px,7vw,72px);font-weight:600;line-height:1.05;overflow-wrap:break-word}
 #detail-tasting{color:#efd2ab;font:italic 18px/1.45 Georgia,serif}
 #detail-photo{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
 .detail-copy{padding:22px clamp(20px,5vw,46px)}
-.detail-copy h3{font:600 12px/1.5 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#803f30;margin:16px 0 6px}
+.detail-copy h3{font:650 clamp(16px,2vw,19px)/1.4 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#803f30;margin:16px 0 6px}
 .detail-copy h3:first-child{margin-top:0}
 .detail-copy p{font-size:16px;line-height:1.65}
-.next-detail{display:block;margin:0 clamp(20px,5vw,46px) 24px auto;background:none;border:1px solid #b59779;padding:10px 16px;border-radius:22px}
+.next-detail{display:block;margin:0 clamp(20px,5vw,46px) 24px auto;background:none;border:1px solid #b59779;min-height:46px;padding:10px 19px;border-radius:24px}
+.next-detail span{display:inline-block;margin-left:5px}
+@media(prefers-reduced-motion:no-preference){
+  .next-detail{transition:transform .15s,background-color .18s}
+  .next-detail span{transition:transform .18s}
+  .next-detail:is(:hover,:focus-visible){background:#f0e2ce}
+  .next-detail:is(:hover,:focus-visible) span{transform:translateX(3px)}
+  .next-detail:active{transform:scale(.96)}
+}
 #drink-detail button:focus-visible,.drink-info:focus-visible{outline:2px solid #bc842e;outline-offset:-3px}
 @media(max-width:520px){#drink-detail{width:100%;max-height:94vh;max-height:94dvh;margin:auto 0 0;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
