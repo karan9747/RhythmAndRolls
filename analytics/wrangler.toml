@@ -1,0 +1,10 @@
+name = "rhythm-rails-menu-visits"
+main = "worker.js"
+compatibility_date = "2025-08-01"
+account_id = "a6853bcfa77fea02feaf18bca4219c30"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rhythm-rails-menu-analytics"
+database_id = "ab6e3d27-c7ca-43d6-bf09-57f910d9c49f"
