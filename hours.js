@@ -1,5 +1,5 @@
 // The public channel carries invalidations only. Always read the authoritative schedule.
-export function watchSchedule(refresh){
+export function watchSchedule(refresh,backupMs=60000){
   let socket, retry, pending=false, running=false;
   async function sync(){
     if(document.hidden)return;
@@ -13,7 +13,8 @@ export function watchSchedule(refresh){
   function connect(){
     if(document.hidden || socket)return;
     clearTimeout(retry);
-    const channel=new WebSocket('wss://rr-stage-preview.krk9747.workers.dev/schedule/live');
+    let channel;
+    try{channel=new WebSocket('wss://rr-stage-preview.krk9747.workers.dev/schedule/live')}catch{return}
     socket=channel;
     channel.onopen=sync;
     channel.onmessage=event=>{if(event.data==='schedule')sync()};
@@ -33,8 +34,10 @@ export function watchSchedule(refresh){
   window.addEventListener('pagehide',pause);
   window.addEventListener('pageshow',event=>{if(event.persisted)resume()});
   window.addEventListener('online',resume);
-  let ticks=0;
-  setInterval(()=>{if(socket?.readyState!==1 || ++ticks%12===0)sync()},5000);
+  window.addEventListener('focus',sync);
+  // A socket can look connected after a missed notification.
+  setInterval(sync,backupMs);
+  if(backupMs>5000)setInterval(()=>{if(socket?.readyState!==1)sync()},5000);
   connect();
 }
 async function updateHours(){

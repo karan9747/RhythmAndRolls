@@ -83,6 +83,20 @@ h1{font-size:11.2vw}h2{font-size:25px}.slot{gap:12px;padding:13px}.slot .time{fo
 nav a{font-size:12px}.row.contact{display:grid;grid-template-columns:1fr}
 footer{align-items:start;flex-wrap:wrap}
 }
+#replacement{border-top:6px solid var(--gold);padding:clamp(18px,5vw,30px)}
+#replacement h3{font-size:28px}
+#lostSlot{display:block;border-left:3px solid var(--gold);padding:6px 12px;margin-top:14px;white-space:pre-line;color:var(--pine)}
+#replacement label{margin:20px 0 12px}
+#replacement button{width:100%;justify-content:center;min-height:44px}
+#replacement .hint{margin-bottom:0}
+#replacement select{max-width:100%;text-overflow:ellipsis}
+#scheduleNotice,#newOpening{background:#fff6da;border-left:4px solid var(--gold);padding:12px;margin-bottom:12px;color:#153d32}
+#newOpening{width:100%;text-align:left}
+#chooseAgain{text-decoration:underline;min-height:40px}
+@media(prefers-reduced-motion:no-preference){
+ #replacement[open]{animation:revealSlot .22s ease-out}
+ @keyframes revealSlot{from{opacity:0;transform:translateY(12px)}}
+}
 </style>
 <link rel="stylesheet" href="genres.css">
 <link rel="stylesheet" href="/venue.css">
@@ -92,7 +106,7 @@ footer{align-items:start;flex-wrap:wrap}
 <section><h2><span>1</span>Choose a date</h2>
 <p class="hint" id="returning" role="status" hidden>Choose another opening. Your previous slot and booked shows are excluded.</p>
 <div class="month"><strong id="month"></strong><div class="tabs"><button id="prev" disabled aria-label="Previous month">‹</button><button id="next" disabled aria-label="Next month">›</button></div></div>
-<p id="scheduleNotice" role="status" hidden></p><div id="dates">Loading dates…</div><p class="hint">All times are Central. Each slot covers the full show, including breaks.</p>
+<button id="newOpening" hidden></button><p id="scheduleNotice" role="status" hidden></p><div id="dates">Loading dates…</div><p class="hint">All times are Central. Each slot covers the full show, including breaks.</p>
 <details><summary>Performer checklist</summary><p>Include a live recording if you have one. List your instruments, vocal mics, monitor needs and any gear you’ll bring.</p><p>Confirm load-in, soundcheck, equipment and payment with the venue before announcing a show.</p></details>
 </section>
 <section><h2><span>2</span>Tell us about your performance</h2>
@@ -110,6 +124,7 @@ footer{align-items:start;flex-wrap:wrap}
 <label>Live performance link <small>(optional)</small><input name="video" maxlength="1000" type="url" placeholder="https://"></label>
 <label>Stage and sound needs <small>(optional)</small><textarea name="notes" maxlength="2500" rows="3" placeholder="Gear, inputs, setup time or a link to your stage plot"></textarea></label>
 <p role="alert" id="error" style="color:#992920"></p><strong id="choice" aria-live="polite"></strong>
+<button id="chooseAgain" type="button" hidden>Choose another date and time</button>
 <button class="primary" id="submit" disabled>Submit booking request <span>↗</span></button>
 <small>We’ll email you about your request. A booking requires venue approval. See our <a href="/privacy/"><u>Privacy Policy</u></a> and <a href="/terms/"><u>Terms &amp; Conditions</u></a>.</small>
 </form></section></main>
@@ -126,6 +141,15 @@ footer{align-items:start;flex-wrap:wrap}
 </div>
 <div class="end-bottom"><span>© 2026 Rhythm &amp; Rails</span><div class="end-links"><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div></div>
 </div></footer>
+<dialog id="replacement" aria-labelledby="replacementTitle" aria-describedby="removedTime lostSlot">
+<h3 id="replacementTitle">Choose a new time</h3>
+<p id="removedTime"></p><strong id="lostSlot"></strong>
+<p class="hint">Your application details are still here. All times are Central.</p>
+<label>Available performances<select id="replacementSlot"></select></label>
+<p id="replacementStatus" role="status" class="hint"></p>
+<button id="useSlot" class="primary" disabled>Use this time</button>
+<button id="later">Keep filling out my application</button>
+</dialog>
 <dialog id="done"><div class="row"><h3>Request received</h3><button class="close" aria-label="Close">×</button></div><p id="summary"></p><p id="receipt"></p><p>Please wait for approval before announcing your show.</p></dialog>
-<script type="module" src="booking.js?v=live1"></script>
+<script type="module" src="booking.js?v=live2"></script>
 </html>

@@ -10,7 +10,56 @@ function clock(time){
  const hour = Number(time.slice(0,2));
  return (hour%12 || 12)+time.slice(2)+(hour<12?' AM':' PM');
 }
-function render(preferred,requireChoice=false){
+let needsChoice=false;
+const picker=$('replacementSlot');
+function slotLabel(day,range){
+ const date=format(new Date(day+'T12:00'),{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+ return date+' · '+range.map(clock).join(' – ');
+}
+function refreshPicker(){
+ const prior=picker.value;
+ picker.replaceChildren(new Option('Select a date and time',''));
+ for(const [day,range] of Object.entries(slots)){
+  picker.add(new Option(slotLabel(day,range),[day,...range].join(',')));
+ }
+ picker.value=prior;
+ if(!picker.value)picker.selectedIndex=0;
+ picker.disabled=picker.length===1;
+ $('useSlot').disabled=!picker.value;
+ $('replacementStatus').textContent=picker.disabled?'No openings right now. New times will appear here automatically.':
+  prior && !picker.value?'That opening just changed. Please choose another.':'';
+}
+function showPicker(){
+ refreshPicker();
+ if(!$('replacement').open)$('replacement').showModal();
+}
+picker.onchange=()=>{
+ $('useSlot').disabled=!picker.value;
+ $('replacementStatus').textContent=picker.value?picker.selectedOptions[0].textContent:'';
+};
+$('later').onclick=()=>$('replacement').close();
+$('chooseAgain').onclick=showPicker;
+$('useSlot').onclick=()=>{
+ const day=picker.value.split(',')[0];
+ if(!slots[day] || [day,...slots[day]].join(',')!==picker.value)return refreshPicker();
+ $('replacement').close();
+ month=new Date(day.slice(0,7)+'-01T00:00');
+ $('error').textContent='';
+ render(day);
+};
+function announceOpening(day){
+ const button=$('newOpening');
+ button.hidden=!day;
+ if(!day)return;
+ button.textContent='New opening · '+slotLabel(day,slots[day])+' CT →';
+ button.onclick=()=>{
+  month=new Date(day.slice(0,7)+'-01T00:00');
+  render(day);
+  button.hidden=true;
+  selected?.focus({preventScroll:true});
+ };
+}
+function render(preferred,requireChoice=needsChoice && !preferred){
  $('month').textContent = format(month,{month:'long',year:'numeric'});
  $('prev').disabled = month <= today;
  $('next').disabled = month >= lastMonth;
@@ -33,6 +82,8 @@ function render(preferred,requireChoice=false){
    button.onclick = () => {
      selected?.setAttribute('aria-pressed','false');
      selected = button;
+     needsChoice=false;
+     $('chooseAgain').hidden=true;
      $('submit').disabled=false;
      $('scheduleNotice').hidden=true;
      button.setAttribute('aria-pressed','true');
@@ -103,6 +154,7 @@ async function loadSlots(background=false) {
     if(request!==scheduleRequest || (background && document.querySelector('main').inert))return;
     const previous=slots;
     const chosen=selected?.dataset.date;
+    const duplicate=chosen && String(previous[chosen])===String(data.slots[chosen]) && excluded.has([chosen,...previous[chosen]].join(','));
     slots=data.slots;
     for(const [day,slot] of Object.entries(slots)){
       if(excluded.has([day,...slot].join(',')))delete slots[day];
@@ -118,7 +170,17 @@ async function loadSlots(background=false) {
     lastMonth.setDate(lastMonth.getDate()+366);
     lastMonth.setDate(1);
     const lost=chosen && String(previous[chosen])!==String(slots[chosen]);
-    render(chosen,lost || (background && !$('scheduleNotice').hidden));
+    const added=previous && Object.keys(slots).find(day=>String(previous[day])!==String(slots[day]));
+    announceOpening(added);
+    if(lost){
+      needsChoice=true;
+      $('chooseAgain').hidden=false;
+      $('removedTime').textContent=duplicate?'This time is unavailable for this application.':'The venue admin removed your selected time.';
+      $('lostSlot').textContent=slotLabel(chosen,previous[chosen]).replace(' · ','\n')+' CT';
+    }
+    render(chosen,needsChoice);
+    if(lost && !document.querySelector('dialog[open]'))showPicker();
+    else if($('replacement').open)refreshPicker();
     if(!Object.keys(slots).length) {
       $('dates').textContent='No dates are available right now. Please check back later.';
       $('next').disabled=true;
@@ -177,8 +239,12 @@ $('act').onsubmit=async event=>{
 
 document.querySelector('.close').onclick=()=>$('done').close();
 restoreRequest().then(()=>loadSlots()).then(async()=>{
- const {watchSchedule}=await import('/hours.js?v=live1');
- watchSchedule(()=>loadSlots(true));
+ try{
+  const {watchSchedule}=await import('/hours.js?v=live2');
+  watchSchedule(()=>loadSlots(true),4000);
+ }catch{
+  setInterval(()=>{if(!document.hidden)loadSlots(true)},4000);
+ }
 });
 
 // A preview never changes a request. Only the artist's explicit confirmation does.
