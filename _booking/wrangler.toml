@@ -25,3 +25,6 @@ class_name = "Inbox"
 [[migrations]]
 tag = "inbox-v1"
 new_sqlite_classes = ["Inbox"]
+
+[version_metadata]
+binding = "RELEASE"

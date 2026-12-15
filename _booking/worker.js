@@ -45,7 +45,7 @@ async function adminAccess(request,env,url){
   const headers=privateHeaders;
   const error=(message,status)=>Response.json({error:message},{headers,status});
   const post=request.method==='POST';
-  if (request.method==='GET' && path==='/admin') return new Response(dashboard,{
+  if (request.method==='GET' && path==='/admin') return new Response(dashboard.replaceAll('__RELEASE__',env.RELEASE.id),{
     headers:{...headers,'Content-Type':'text/html; charset=utf-8'}
   });
   if(post && (request.headers.get('Origin')!==url.origin || request.headers.get('Content-Type')!=='application/json'))
@@ -126,8 +126,9 @@ export default {
     if (admin) {
       const response=await adminAccess(request,env,url);
       if(response)return response;
-    } else if (!['/schedule','/apply','/rebook'].includes(path)) return fail('Unknown page',404);
+    } else if (!['/schedule','/apply','/rebook','/proposal'].includes(path)) return fail('Unknown page',404);
     if(!admin && request.method==='OPTIONS') return new Response(null,{headers,status:204});
+    if(path==='/admin/version' && request.method==='GET')return reply({version:env.RELEASE.id});
     const db=env.DB;
     if(path==='/admin/applications' && request.method==='GET'){
       const {results}=await db.prepare(applicationsQuery).all();
@@ -149,13 +150,41 @@ export default {
     if(request.method==='GET' && path==='/schedule') return reply({today,slots,hours:config.hours});
     if(request.method==='GET' && path==='/admin/data') {
       const {results}=await db.prepare(applicationsQuery).all();
-      return reply({config,revision,today,applications:results,pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
+      return reply({config,revision,today,slots,applications:results,pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
     }
     if(request.method!=='POST' || request.headers.get('Origin')!==(admin?url.origin:website) ||
        request.headers.get('Content-Type')!=='application/json') return fail('Access denied',403);
     if(Number(request.headers.get('Content-Length'))>18000) return fail('Request too large',413);
     const data=await request.json().catch(()=>null);
     if(!data || typeof data!=='object') return fail('Invalid form');
+    if(path==='/proposal'){
+      const expired=()=>fail('This offer is no longer available. Contact the venue for another time.',410);
+      if(typeof data.token!=='string' || !/^[a-f0-9]{64}$/.test(data.token))return expired();
+      const digest=await hash(data.token);
+      const offer=await db.prepare(`SELECT s.application_id,s.day,s.start,s.end,a.email,a.performer
+        FROM suggestions s JOIN applications a ON a.id=s.application_id
+        WHERE s.digest=? AND s.expires>unixepoch() AND s.state!='accepted' AND a.status='pending'`)
+        .bind(digest).first();
+      if(!offer || !matches(slots[offer.day],offer))return expired();
+      const {day,start,end,application_id:id}=offer;
+      if(data.accept!==true)return reply({day,start,end});
+      const key=crypto.randomUUID();
+      // Move the existing request only once. A concurrent schedule edit or decision cancels the move.
+      const [move]=await db.batch([
+        db.prepare(`UPDATE OR IGNORE applications SET day=?,start=?,end=? WHERE id=? AND status='pending'
+          AND EXISTS(SELECT 1 FROM settings WHERE revision=?)
+          AND EXISTS(SELECT 1 FROM suggestions WHERE digest=? AND expires>unixepoch() AND state!='accepted')`)
+          .bind(day,start,end,id,revision,digest),
+        db.prepare("UPDATE suggestions SET state='accepted' WHERE digest=? AND changes()=1").bind(digest),
+        db.prepare("UPDATE settings SET revision=revision+1 WHERE id=1 AND changes()=1"),
+        db.prepare(`INSERT OR REPLACE INTO receipt_mail(application_id,delivery_key,state,attempted)
+          SELECT ?,?,'sending',unixepoch() WHERE changes()=1`).bind(id,key)
+      ]);
+      if(!move.meta.changes)return expired();
+      ctx.waitUntil(notify(env,'moved-'+id));
+      const mail=await deliver(env,offer,'pending',key).catch(()=>'failed');
+      return reply({received:true,mail});
+    }
     if(path==='/rebook' || (path==='/apply' && data.token)){
       const unavailable=()=>fail('This private link is no longer available.',410);
       if(typeof data.token!=='string' || !/^[a-f0-9]{64}$/.test(data.token))return unavailable();
@@ -194,12 +223,39 @@ export default {
       return reply({received:true,mail},201);
     }
     if(data.revision!==revision) return conflict();
+    if(path==='/admin/suggest'){
+      const {id,day,start,end}=data;
+      if(!Number.isInteger(id) || !validDay(day) || !matches(slots[day],data))return conflict();
+      const row=await db.prepare("SELECT * FROM applications WHERE id=? AND status='pending'").bind(id).first();
+      if(!row)return conflict();
+      const key=crypto.randomUUID();
+      const digest=await hash(await hash('suggest:'+key));
+      const result=await db.prepare(`INSERT INTO suggestions(application_id,day,start,end,digest,expires,delivery_key,state,attempted)
+        SELECT ?,?,?,?,?,unixepoch()+14*86400,?,'sending',unixepoch()
+        WHERE EXISTS(SELECT 1 FROM settings WHERE revision=?)
+        AND NOT EXISTS(SELECT 1 FROM applications WHERE email=? AND day=? AND start=? AND end=?)
+        ON CONFLICT(application_id) DO UPDATE SET day=excluded.day,start=excluded.start,end=excluded.end,
+        digest=excluded.digest,expires=excluded.expires,delivery_key=excluded.delivery_key,state='sending',
+        attempted=excluded.attempted,provider_id=NULL WHERE attempted<unixepoch()-30 OR state='failed'`)
+        .bind(id,day,start,end,digest,key,revision,row.email,day,start,end).run();
+      if(!result.meta.changes)return fail('Choose a different opening or wait 30 seconds before sending again.',409);
+      return reply({saved:true,mail:await deliver(env,{...row,day,start,end},'suggested',key)});
+    }
     if(path==='/admin/rule') {
       const {kind,key,action,start,end}=data;
       if(!['hours','shows'].includes(kind) || typeof key!=='string' ||
          !(/^[0-6]$/.test(key) || validDay(key))) return fail('Choose a weekday or a valid date.');
       const rules=config[kind];
-      if(action==='remove') delete rules[key];
+      const original=data.original;
+      if(original!==undefined){
+        if(typeof original!=='string' || !validDay(original) || !validDay(key) || !Object.hasOwn(rules,original))return conflict();
+        if(original!==key && Object.hasOwn(rules,key))return fail('That date already has a custom entry. Edit it directly.');
+        delete rules[original];
+      }
+      if(action==='remove'){
+        if(!validDay(key) || !Object.hasOwn(rules,key))return conflict();
+        delete rules[key];
+      }
       else if(action==='closed') rules[key]=null;
       else if(action==='set' && time.test(start) && time.test(end) && start<end) rules[key]=[start,end];
       else return fail('The end time must be later than the start time.');

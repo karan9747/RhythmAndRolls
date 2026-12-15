@@ -11,8 +11,8 @@ registerHooks({load(url,ctx,next){
 }});
 const {default:worker}=await import('./worker.js');
 const db=new DatabaseSync(':memory:');
-for(const file of ['schema','alerts','mail','receipts','rebooking'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
-const env={RESEND_API_KEY:'test',PUSH_KEYS:'{}',DB:{
+for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
+const env={RELEASE:{id:'test'},RESEND_API_KEY:'test',PUSH_KEYS:'{}',DB:{
   prepare(sql){
     const stmt=db.prepare(sql);
     let args=[];
@@ -132,3 +132,42 @@ for(const status of ['pending','approved','declined']){
   assert.ok(!custom.includes('<script>'));
 }
 console.log('All booking email themes, safe custom styles and plain text passed.');
+
+const info=async()=> (await call('data')).json();
+const settings=await info();
+assert.equal((await (await call('version')).json()).version,'test');
+const offer={id:3,revision:settings.revision,day:later,start:'19:00',end:'22:00'};
+assert.equal((await call('suggest',{...offer,day})).status,409);
+assert.equal((await call('suggest',{...offer,day:next})).status,409);
+assert.equal((await call('suggest',{...offer,id:2})).status,409);
+offer.day=Object.keys(settings.slots)[2];
+assert.equal((await (await call('suggest',offer)).json()).mail,'sent');
+const proposed=calls.at(-1).payload;
+assert.match(proposed.html,/Review new time/);
+const proposalToken=proposed.text.match(/#proposal=([a-f0-9]{64})/)[1];
+const respond=(accept,token=proposalToken)=>worker.fetch(new Request(origin+'/proposal',{method:'POST',
+ headers:{Origin:'https://rhythmnrails.com','Content-Type':'application/json'},
+ body:JSON.stringify({token,accept})}),env,{waitUntil(){}});
+assert.equal((await respond(true,'0'.repeat(64))).status,410);
+assert.equal((await (await respond(false)).json()).day,offer.day);
+const current=async()=> (await info()).applications.find(a=>a.id===3);
+assert.equal((await current()).day,next);
+assert.equal((await (await respond(true)).json()).mail,'sent');
+assert.equal((await respond(true)).status,410);
+assert.equal((await current()).day,offer.day);
+assert.equal((await current()).status,'pending');
+assert.equal((await current()).proposal,'accepted');
+assert.equal((await call('decision',{id:3,status:'approved',revision:offer.revision})).status,409);
+const rule=async body=>call('rule',{revision:(await info()).revision,...body});
+for(const kind of ['hours','shows']){
+ const entry={kind,key:next,start:'18:00',end:'20:00',action:'set'};
+ assert.equal((await rule(entry)).status,200);
+ assert.equal((await rule({...entry,original:next,key:later})).status,200);
+ const rules=(await info()).config[kind];
+ assert.equal(rules[next],undefined);
+ assert.deepEqual(rules[later],['18:00','20:00']);
+ assert.equal((await rule({kind,key:later,action:'remove'})).status,200);
+ assert.equal((await info()).config[kind][later],undefined);
+ assert.equal((await rule({kind,key:day,action:'closed'})).status,409);
+}
+console.log('Suggestions, private acceptance, schedule edits, deletion and approved booking protections passed.');

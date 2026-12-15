@@ -5,12 +5,16 @@ export async function hash(value){
   return [...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 
-export const applicationsQuery = `SELECT a.*,
+export const applicationsQuery = `SELECT a.*, s.day AS proposedDay,s.start AS proposedStart,s.end AS proposedEnd,
+  CASE WHEN s.state='accepted' THEN 'accepted'
+    WHEN s.expires<=unixepoch() THEN 'expired'
+    WHEN s.state='sending' AND s.attempted<unixepoch()-90 THEN 'failed'
+    ELSE s.state END AS proposal,
   CASE WHEN a.status='pending' THEN
     CASE WHEN r.state='sending' AND r.attempted < unixepoch()-90 THEN 'failed' ELSE r.state END
   WHEN m.state='sending' AND m.attempted < unixepoch()-90 THEN 'failed'
   ELSE m.state END AS mail
-  FROM applications a LEFT JOIN decision_mail m ON m.application_id=a.id AND m.decision=a.status
+  FROM applications a LEFT JOIN suggestions s ON s.application_id=a.id LEFT JOIN decision_mail m ON m.application_id=a.id AND m.decision=a.status
   LEFT JOIN receipt_mail r ON r.application_id=a.id
   ORDER BY a.id DESC`;
 
@@ -20,6 +24,7 @@ export async function deliver(env,row,status,key) {
     if(env.RESEND_API_KEY && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(row.email)){
       // Derive a stable token for provider retries, storing only its digest.
       let token;
+      if(status==='suggested')token=await hash('suggest:'+key);
       if(status==='declined'){
         token=await hash('rebook:'+key);
         await env.DB.prepare(`INSERT OR IGNORE INTO rebooking_links(digest,application_id,expires)
@@ -40,8 +45,8 @@ export async function deliver(env,row,status,key) {
     console.warn('Booking email could not be confirmed');
   }
   const state=providerId?'sent':'failed';
-  const table=status==='pending'?'receipt_mail':'decision_mail';
-  await env.DB.prepare(`UPDATE ${table} SET state=?,provider_id=? WHERE delivery_key=?`)
+  const table=status==='suggested'?'suggestions':status==='pending'?'receipt_mail':'decision_mail';
+  await env.DB.prepare(`UPDATE ${table} SET state=?,provider_id=? WHERE delivery_key=? AND state='sending'`)
     .bind(state,providerId,key).run();
   return state;
 }

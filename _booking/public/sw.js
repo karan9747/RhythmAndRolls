@@ -6,8 +6,9 @@ self.addEventListener('push', event => {
     const windows = await self.clients.matchAll({ type:'window', includeUncontrolled:true });
     const test=event.data?.text()==='test';
     if(!test)for (const client of windows) client.postMessage('application');
-    await self.registration.showNotification(test?'Rails Admin · Test notification':'New stage application', {
-      body:test?'Booking alerts are working on this device.':'Open Rhythm & Rails to review the request.',
+    const moved=event.data?.text().startsWith('moved-');
+    await self.registration.showNotification(moved?'Artist accepted a new time':test?'Rails Admin · Test notification':'New stage application', {
+      body:moved?'Review the updated request for approval.':test?'Booking alerts are working on this device.':'Open Rhythm & Rails to review the request.',
       icon:'/icon-192.png?v=rrhelena1',
       tag:'application-' + (event.data?.text() || Date.now())
     });

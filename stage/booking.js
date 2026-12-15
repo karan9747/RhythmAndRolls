@@ -159,3 +159,50 @@ $('act').onsubmit=async event=>{
 window.addEventListener('pageshow',event=>{if(event.persisted)loadSlots()});
 document.querySelector('.close').onclick=()=>$('done').close();
 restoreRequest().then(loadSlots);
+
+// A preview never changes a request. Only the artist's explicit confirmation does.
+async function reviewProposal(token){
+ history.replaceState(null,'',location.pathname+location.search);
+ const dialog=document.createElement('dialog');
+ dialog.setAttribute('aria-labelledby','reviewTitle');
+ dialog.innerHTML='<div class="row"><h3 id="reviewTitle">Suggested performance</h3><button class="close" aria-label="Close">×</button></div><p role="status">Checking availability…</p><p><button class="primary" disabled>Accept new time</button></p>';
+ document.body.append(dialog);
+ const message=dialog.querySelector('p');
+ const action=dialog.querySelector('.primary');
+ const close=dialog.querySelector('.close');
+ close.onclick=()=>dialog.close();
+ dialog.showModal();
+ async function request(accept){
+  action.disabled=true;
+  close.disabled=accept;
+  dialog.oncancel=event=>{if(accept)event.preventDefault()};
+  try{
+   const response=await fetch(api+'/proposal',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({token,accept}),cache:'no-store',signal:AbortSignal.timeout(20000)});
+   if(response.status===410){
+    message.textContent='This suggestion has expired, was used or is no longer available. Contact info@rhythmnrails.com for help.';
+    action.remove();
+    return;
+   }
+   if(!response.ok)throw new Error();
+   const result=await response.json();
+   if(accept){
+    message.textContent='Your request has moved to the new time and is pending venue approval. Please wait for approval before announcing your show.';
+    action.remove();
+   }else{
+    const date=format(new Date(result.day+'T12:00'),{dateStyle:'full'});
+    message.textContent=date+' · '+clock(result.start)+' – '+clock(result.end)+' Central Time. Accepting moves your current request to this opening. Venue approval is still required.';
+    action.disabled=false;
+    action.onclick=()=>request(true);
+   }
+  }catch{
+   message.textContent=accept?'We couldn’t confirm the change. Check your email or contact the venue before applying again.':'Couldn’t load this suggestion. Please reopen your email link.';
+   action.remove();
+  }finally{
+   close.disabled=false;
+   dialog.oncancel=null;
+  }
+ }
+ await request(false);
+}
+if(params.has('proposal'))reviewProposal(params.get('proposal'));

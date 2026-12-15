@@ -74,6 +74,13 @@ dialog input,dialog select,#login input{width:100%}
 #cards article:first-child{margin-top:18px}
 #cards article.fresh{border:2px solid #c99833;background:#fff9e6}
 @media(prefers-reduced-motion:no-preference){dialog[open],#alert:not([hidden]){animation:enter .2s ease-out}@keyframes enter{from{opacity:0;transform:translateY(8px)}}}
+#upgrade{position:sticky;bottom:0;background:#123d31;color:white;padding:12px 4% max(12px,env(safe-area-inset-bottom));z-index:4}
+#upgrade button{background:#f5d17d;color:#123d31}
+#proposal select{width:100%;font-size:16px}
+#proposal p{overflow-wrap:anywhere}
+#proposal .actions{justify-content:flex-end}
+#offerError{color:#922719}
+.proposal{border-left:4px solid #d4a434;background:#fff7df;padding:10px}
 </style>
 <section id="gate">
 <img src="/icon-192.png?v=rrhelena1" alt="" width="64" height="64">
@@ -128,8 +135,19 @@ dialog input,dialog select,#login input{width:100%}
 <h3>Weekly schedule</h3><div id="regular"></div>
 <h3 id="exceptionTitle"></h3><div id="exceptions"></div>
 </section>
+<div class="actions" style="margin:26px 0"><button id="checkUpdate">Check for updates</button><small role="status" id="updateStatus"></small></div>
 </main>
-<dialog id="saved" aria-labelledby="savedTitle">
+<dialog id="proposal" aria-labelledby="offerTitle">
+<h2 id="offerTitle">Suggest a new time</h2>
+<p id="artistInfo"></p>
+<label>Available performances · Central Time<select id="offerSlot"></select></label>
+<p id="offerDetail"></p>
+<small>Sending replaces any earlier suggestion. The original request stays pending until the artist accepts. No slot is reserved.</small>
+<p id="offerError" role="alert"></p>
+<div class="actions"><button id="cancelOffer">Cancel</button><button class="save" id="sendOffer">Email suggestion</button></div>
+</dialog>
+<div id="upgrade" class="line" role="status" hidden><strong>Admin update available</strong><button id="updateNow">Update app</button></div>
+<dialog id="saved"  aria-labelledby="savedTitle">
 <div class="check" aria-hidden="true">✓</div><h2 id="savedTitle">Saved</h2><p id="savedDetail"></p>
 <button class="save" id="ok">Done</button></dialog></div>
 <script>
@@ -138,7 +156,38 @@ const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Sat
 weekdays.forEach((name,i)=>$('day').add(new Option(name,i)));
 const dateLabel=key=>key.length===1?weekdays[key]:new Date(key+'T12:00').toLocaleDateString('en-US',{dateStyle:'full'});
 const clock=t=>new Date('2000-01-01T'+t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-let data,tab='requests',busy=false;
+let data,tab='requests',busy=false,originalDate;
+const release='__RELEASE__';
+$('checkUpdate').onclick=()=>checkRelease(true);
+async function checkRelease(manual=false){
+ if(document.hidden || $('app').hidden || !$('upgrade').hidden)return;
+ if(manual===true)$('updateStatus').textContent='Checking…';
+ try{
+  const response=await fetch('/admin/version',{cache:'no-store'});
+  if(!response.ok)throw new Error();
+  if((await response.json()).version!==release){
+   $('upgrade').hidden=false;
+   $('checkUpdate').hidden=true;
+   $('updateStatus').textContent='';
+  }else if(manual===true)$('updateStatus').textContent='Your app is up to date.';
+ }catch{if(manual===true)$('updateStatus').textContent='Unable to check. Please try again.'}
+}
+setInterval(checkRelease,60000);
+document.addEventListener('visibilitychange',checkRelease);
+window.addEventListener('online',checkRelease);
+$('updateNow').onclick=async()=>{
+ if(busy || document.querySelector('dialog[open]'))return;
+ $('updateNow').disabled=true;
+ try{
+  const response=await fetch('/admin/version',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw new Error();
+  sessionStorage.setItem('rails-tab',tab);
+  location.reload();
+ }catch{
+  $('updateNow').disabled=false;
+  $('updateNow').textContent='Retry update';
+ }
+};
 function element(tag,text,style=''){
  const el=document.createElement(tag);
  el.textContent=text;
@@ -161,6 +210,13 @@ async function post(path,body){
 }
 let latest=null,unread=0,pendingUpdate=false;
 function updateApplications(rows){
+ const moved=rows.find(row=>row.proposal==='accepted' && data.applications.some(old=>
+   old.id===row.id && (old.day!==row.day || old.start!==row.start || old.end!==row.end)));
+ if(moved){
+  $('alert').textContent=JSON.parse(moved.performer).artist+' accepted a new time · Review →';
+  $('alert').hidden=false;
+  if(!document.querySelector('dialog[open]'))load();
+ }
  const newest=rows[0]?.id || 0;
  if(latest!==null && newest>latest){
    const fresh=rows.filter(row=>row.id>latest);
@@ -184,7 +240,11 @@ async function load(path,body){
   if(body){
    const outcome=await post(path,{...body,revision:data.revision});
    $('editor').close();
-   $('savedDetail').textContent=path==='rule'?
+   $('proposal').close();
+   $('savedTitle').textContent=body.action==='remove'?'Deleted':path==='suggest'?(outcome.mail==='sent'?'Suggestion sent':'Delivery unconfirmed'):'Saved';
+   $('savedDetail').textContent=path==='suggest'?
+     dateLabel(body.day)+' · '+clock(body.start)+' – '+clock(body.end)+' CT. '+(outcome.mail==='sent'?'Awaiting the artist’s response.':'Try sending the suggestion again.'):
+     body.action==='remove'?dateLabel(body.key)+' now follows the weekly schedule.':path==='rule'?
       dateLabel(body.key)+' · '+(body.kind==='shows'?'Stage availability':'Opening hours')+' updated.':
       'Application '+body.status+'. '+(outcome.mail==='sent'?'Email accepted for delivery.':
       'Email could not be confirmed. Use Retry email on this application.');
@@ -200,7 +260,7 @@ async function load(path,body){
   render();
   if(!started)startUpdates();
  }catch(error){
-  const target=$('editor').open?'editError':$('app').hidden?'loginError':'message';
+  const target=$('proposal').open?'offerError':$('editor').open?'editError':$('app').hidden?'loginError':'message';
   $(target).textContent=error.message;
   if($('app').hidden)showLogin();
  }finally{
@@ -226,6 +286,13 @@ function renderApplications(){
   if(artist.video)card.append(element('p','Performance link — '+artist.video));
   if(artist.notes)card.append(element('p',artist.notes));
   const controls=element('div','','actions');
+  if(row.status==='pending'){
+   if(row.proposal){
+    const state={accepted:'Artist accepted · awaiting approval',sent:'Suggested',sending:'Sending suggestion',failed:'Suggestion email unconfirmed',expired:'Suggestion expired'};
+    card.append(element('p',state[row.proposal]+' · '+dateLabel(row.proposedDay)+' · '+clock(row.proposedStart)+' – '+clock(row.proposedEnd)+' CT','proposal'));
+   }
+   controls.append(button('Suggest date & time',()=>offerTime(row,artist)));
+  }
   if(row.mail)card.append(element('p',row.mail==='sent'?'Email accepted for delivery':
     row.mail==='sending'?'Sending email…':'Email unconfirmed · Retry available'));
   if(row.mail==='failed')controls.append(button('Retry email',()=>{
@@ -243,6 +310,34 @@ function renderApplications(){
  }
  if(!cards.children.length)cards.append(element('p','No applications to show.'));
 }
+function offerTime(row,artist){
+ const select=$('offerSlot');
+ select.replaceChildren();
+ $('artistInfo').textContent=artist.artist+' · '+row.email;
+ for(const [day,[start,end]] of Object.entries(data.slots)){
+  if(data.applications.some(a=>a.day===day && (a.status==='approved' || (a.email.toLowerCase()===row.email.toLowerCase() && a.start===start && a.end===end))))continue;
+  select.add(new Option(dateLabel(day)+' · '+clock(start)+' – '+clock(end),day));
+ }
+ const empty=!select.length;
+ $('offerError').textContent=empty?'No other openings. Add an available time in Stage dates first.':'';
+ select.disabled=$('sendOffer').disabled=empty;
+ select.onchange=()=>{
+  const [start,end]=data.slots[select.value];
+  $('offerDetail').textContent=dateLabel(select.value)+' · '+clock(start)+' – '+clock(end)+' CT';
+ };
+ $('offerDetail').textContent='';
+ if(!empty)select.onchange();
+ $('sendOffer').onclick=()=>{
+  const day=select.value;
+  const [start,end]=data.slots[day];
+  $('offerError').textContent='Sending…';
+  $('sendOffer').disabled=true;
+  load('suggest',{id:row.id,day,start,end}).finally(()=>{$('sendOffer').disabled=false});
+ };
+ $('proposal').showModal();
+}
+$('cancelOffer').onclick=()=>{if(!busy)$('proposal').close()};
+$('proposal').oncancel=event=>{if(busy)event.preventDefault()};
 function changeAction(){
  $('start').disabled=$('end').disabled=$('action').value==='closed';
 }
@@ -258,6 +353,9 @@ function fill(){
  changeAction();
 }
 const tabs=['requests','shows','hours','visitors'];
+const resume=sessionStorage.getItem('rails-tab');
+if(tabs.includes(resume))tab=resume;
+sessionStorage.removeItem('rails-tab');
 let fetchingVisitors=false;
 async function refreshVisitors(){
  if(tab!=='visitors' || document.hidden || fetchingVisitors)return;
@@ -322,9 +420,11 @@ function render(){
   controls.append(button('Edit',()=>{
     $('mode').value=key.length===1?'weekly':'date';
     $(key.length===1?'day':'date').value=key;
-    openEditor();
+    openEditor(key.length>1?key:undefined);
   }));
-  if(key.length>1)controls.append(button('Use weekly hours',()=>load('rule',{kind:tab,key,action:'remove'})));
+  if(key.length>1)controls.append(button('Delete',()=>{
+    if(confirm('Delete the custom '+(show?'stage date':'hours')+' for '+dateLabel(key)+'? The weekly schedule will apply.'))load('rule',{kind:tab,key,action:'remove'});
+  },'decline'));
   line.append(controls);
   $(key.length===1?'regular':'exceptions').append(line);
  }
@@ -336,16 +436,23 @@ for(const id of tabs)$(id).onclick=()=>{
  $('message').textContent='';
  render();
 };
-for(const id of ['mode','date','day'])$(id).onchange=fill;
+for(const id of ['mode','date','day'])$(id).onchange=()=>{if(!originalDate)fill()};
 $('action').onchange=changeAction;
 $('filter').onchange=renderApplications;
 $('reload').onclick=()=>tab==='visitors'?refreshVisitors():load();
 $('form').onsubmit=event=>{
  event.preventDefault();
  const key=$('mode').value==='weekly'?$('day').value:$('date').value;
- load('rule',{kind:tab,key,action:$('action').value,start:$('start').value,end:$('end').value});
+ if(!originalDate && key.length>1 && Object.hasOwn(data.config[tab],key)){
+  $('editError').textContent='This date already has a custom entry. Use Edit instead.';
+  return;
+ }
+ load('rule',{kind:tab,key,original:originalDate,action:$('action').value,start:$('start').value,end:$('end').value});
 };
-function openEditor(){
+function openEditor(original){
+ originalDate=original;
+ $('mode').disabled=!!original;
+ $('date').min=original && original<data.today?original:data.today;
  fill();
  $('editError').textContent='';
  $('editTitle').textContent=tab==='shows'?'Stage availability':'Opening hours';
@@ -369,5 +476,5 @@ $('alert').onclick=()=>{
  window.scrollTo(0,0);
 };
 </script>
-<script src="/app.js"></script>
+<script src="/app.js?v=__RELEASE__"></script>
 </html>

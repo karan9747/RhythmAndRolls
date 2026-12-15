@@ -39,6 +39,7 @@ function themeFor(genre){
 }
 
 export function decisionEmail(row, status, token) {
+  const proposed = status === 'suggested';
   const approved = status === 'approved';
   const pending = status === 'pending';
   const performer = JSON.parse(row.performer);
@@ -48,27 +49,27 @@ export function decisionEmail(row, status, token) {
     weekday:'long', month:'long', day:'numeric', year:'numeric', timeZone:'UTC'
   });
   const time = clock(row.start) + ' – ' + clock(row.end) + ' Central Time';
-  const subject = (pending ? 'Performance request received' : approved ? 'Your performance is approved'
+  const subject = proposed ? 'Another performance time · '+day+' · '+venue : (pending ? 'Performance request received' : approved ? 'Your performance is approved'
     : 'Your performance request for') + (status==='declined'?' ':' · ') + day + ' · ' + venue;
-  const title = pending ? 'We’ve received your request' : approved ? 'You’re on the lineup!' : 'Thank you for reaching out';
-  const intro = pending
+  const title = proposed ? 'Would this time work for you?' : pending ? 'We’ve received your request' : approved ? 'You’re on the lineup!' : 'Thank you for reaching out';
+  const intro = proposed ? 'We’d love to suggest a different slot for your performance. Your original request stays pending unless you accept the new time.' : pending
     ? 'Thanks for applying to play at Rhythm & Rails. Your request is pending approval. The date below is not yet reserved.'
     : approved
     ? 'We’ve approved your performance at Rhythm & Rails. We’re looking forward to hearing you play in Old Town Helena.'
     : 'Thanks for considering Rhythm & Rails. We’re unable to book you for the time below, so please feel free to release this date.';
-  const followUp = pending
+  const followUp = proposed ? 'Review the new time below. The link lasts up to 14 days. Availability can change, and the venue must still approve your show. Please keep this link private.' : pending
     ? 'We’ll email you when the venue makes a decision. Please wait for approval before announcing the show.'
     : approved
     ? 'Please reply with your stage setup and sound needs so we can coordinate load-in and soundcheck.'
     : 'We’d love to hear from you again. Your details are filled in for you. Choose another opening and submit your request. This private link expires in 14 days. Please don’t forward it.';
-  const action = pending ? 'Contact the venue' : approved ? 'Share your stage setup' : 'Suggest another date';
-  const label = pending ? 'Pending approval' : approved ? 'Performance approved' : 'Request declined';
+  const action = proposed ? 'Review new time' : pending ? 'Contact the venue' : approved ? 'Share your stage setup' : 'Suggest another date';
+  const label = proposed ? 'Suggested performance' : pending ? 'Pending approval' : approved ? 'Performance approved' : 'Request declined';
   // The fragment is never sent to GitHub Pages.
-  const link = status==='declined'
+  const link = proposed ? 'https://rhythmnrails.com/stage/#proposal='+token : status==='declined'
     ? 'https://rhythmnrails.com/stage/#skip='+row.day+','+row.start+','+row.end+'&rebook='+token
     : 'mailto:' + sender + '?subject=' + encodeURIComponent('Re: ' + subject);
   const text = [title, 'Hi ' + artist + ',', intro, label + '\n' + day + '\n' + time + '\n' + address,
-    followUp, status==='declined' ? action+'\n'+link : '', 'The Rhythm & Rails team\n' + sender].filter(Boolean).join('\n\n');
+    followUp, proposed || status==='declined' ? action+'\n'+link : '', 'The Rhythm & Rails team\n' + sender].filter(Boolean).join('\n\n');
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(subject)}</title>
