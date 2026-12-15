@@ -10,6 +10,11 @@ binding = "DB"
 database_name = "rr-stage-preview"
 database_id = "8bd1f669-0fb1-4232-bacf-8c45ebd0719d"
 
+[[d1_databases]]
+binding = "MENU_ANALYTICS"
+database_name = "rhythm-rails-menu-analytics"
+database_id = "ab6e3d27-c7ca-43d6-bf09-57f910d9c49f"
+
 [assets]
 directory = "./public"
 

@@ -134,6 +134,12 @@ export default {
       return reply(results);
     }
     const today=central.format(new Date());
+    if(path==='/admin/visitors' && request.method==='GET'){
+      const {results}=await env.MENU_ANALYTICS.prepare(
+        'SELECT day, visitors FROM daily_visitors ORDER BY day DESC'
+      ).all();
+      return reply({today,days:results});
+    }
     const readSettings=db.prepare('SELECT * FROM settings WHERE id=1');
     const readBookings=db.prepare("SELECT day,start,end FROM applications WHERE status='approved' AND day> ?").bind(today);
     const [settings,bookings]=await db.batch([readSettings,readBookings]);

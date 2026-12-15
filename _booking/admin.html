@@ -16,6 +16,19 @@ header{background:#123d31;color:white;padding:22px 0}
 header .wrap,.line,nav,form,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header .wrap,.line{justify-content:space-between}
 nav{margin:24px 0 10px;gap:6px}
+@media(max-width:560px){nav{display:grid;grid-template-columns:1fr 1fr}}
+#traffic{font-variant-numeric:tabular-nums;padding-bottom:40px}
+#traffic article{margin:18px 0;padding:0;overflow:hidden}
+#highlights{display:grid;grid-template-columns:1fr 1fr;background:#123d31;color:white}
+#highlights div{padding:16px 20px}
+#highlights div+div{border-left:1px solid #ffffff40}
+#highlights strong{display:block;color:#f5d17d;font:700 38px/1.2 Georgia}
+#traffic table{border-collapse:collapse;width:100%;text-align:left}
+#traffic th,#traffic td{padding:12px 16px;border-bottom:1px solid #e8e5dc}
+#traffic tr:last-child td{border:0}
+#traffic th:last-child,#traffic td:last-child{text-align:right}
+#traffic td:last-child{width:48%;font-weight:bold;background:linear-gradient(to right,#e4efe8 var(--share),transparent var(--share)) left center/100% 62% no-repeat}
+#visitorStatus{min-height:22px}
 h1{font-size:22px;margin:0}h2{font:700 32px Georgia;margin:24px 0 10px}
 button,select,input{font:inherit;border:1px solid #cbc8bd;border-radius:7px;padding:10px;background:#fffdf9;color:inherit;max-width:100%}
 button{cursor:pointer;font-weight:600}
@@ -81,8 +94,17 @@ dialog input,dialog select,#login input{width:100%}
 <div class="wrap" role="status" aria-live="polite"><button id="alert" hidden></button></div></header>
 <main class="wrap">
 <div id="notificationSetup" class="line"><span id="pushStatus" role="status"></span><button id="enable" hidden>Enable notifications</button><button id="testPush" hidden>Test notification</button></div>
-<nav><button id="requests">Applications</button><button id="shows">Stage dates</button><button id="hours">Open hours</button></nav>
+<nav><button id="requests">Applications</button><button id="shows">Stage dates</button><button id="hours">Open hours</button><button id="visitors">Daily visitors</button></nav>
 <p role="status" id="message">Loading…</p>
+<section id="traffic" hidden>
+<h2>Daily menu visitors</h2>
+<p>QR scans and direct menu visits count once per browser each day, Central Time.</p>
+<article>
+<div id="highlights"><div>Today<strong id="todayCount">—</strong></div><div>Yesterday<strong id="yesterdayCount">—</strong></div></div>
+<table aria-label="Menu visitors by day"><thead><tr><th scope="col">Date</th><th scope="col">Visitors</th></tr></thead><tbody id="visitorRows"></tbody></table>
+</article>
+<small id="visitorStatus" role="status"></small>
+</section>
 <section id="inbox">
 <div class="line"><h2>Applications</h2><select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option></select></div>
 <p>Approving a performer reserves that date. Approvals and declines automatically email the applicant from info@rhythmnrails.com.</p>
@@ -235,10 +257,50 @@ function fill(){
  $('end').value=range?.[1] || '22:00';
  changeAction();
 }
+const tabs=['requests','shows','hours','visitors'];
+let fetchingVisitors=false;
+async function refreshVisitors(){
+ if(tab!=='visitors' || document.hidden || fetchingVisitors)return;
+ fetchingVisitors=true;
+ const status=$('visitorStatus');
+ if(!$('visitorRows').childElementCount)status.textContent='Loading daily counts…';
+ try{
+  const response=await fetch('/admin/visitors',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+  if(response.status===401)return location.reload();
+  if(!response.ok)throw new Error();
+  const {today,days}=await response.json();
+  const counts=new Map(days.map(row=>[row.day,row.visitors]));
+  const yesterday=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);
+  $('todayCount').textContent=(counts.get(today)??0).toLocaleString();
+  $('yesterdayCount').textContent=(counts.get(yesterday)??0).toLocaleString();
+  const peak=days.reduce((max,row)=>Math.max(max,row.visitors),1);
+  const rows=document.createDocumentFragment();
+  const format=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'UTC'});
+  const first=days.at(-1)?.day || today;
+  for(let time=Date.parse(today);time>=Date.parse(first);time-=86400000){
+   const count=counts.get(new Date(time).toISOString().slice(0,10))??0;
+   const row=element('tr','');
+   row.insertCell().textContent=format.format(time);
+   const cell=row.insertCell();
+   cell.textContent=count.toLocaleString();
+   cell.style.setProperty('--share',100*count/peak+'%');
+   rows.append(row);
+  }
+  $('visitorRows').replaceChildren(rows);
+  status.textContent='Updates every 15 seconds while this tab is open.';
+ }catch{
+  status.textContent='Counts may be out of date. Retrying automatically…';
+ }finally{fetchingVisitors=false;}
+}
+setInterval(refreshVisitors,15000);
+document.addEventListener('visibilitychange',refreshVisitors);
+window.addEventListener('online',refreshVisitors);
 function render(){
- for(const id of ['requests','shows','hours'])$(id).setAttribute('aria-pressed',id===tab);
+ for(const id of tabs)$(id).setAttribute('aria-pressed',id===tab);
  $('inbox').hidden=tab!=='requests';
- $('settings').hidden=tab==='requests';
+ $('settings').hidden=tab!=='shows' && tab!=='hours';
+ $('traffic').hidden=tab!=='visitors';
+ if(tab==='visitors')return refreshVisitors();
  if(tab==='requests')return renderApplications();
  const show=tab==='shows';
  $('add').textContent=show?'+ Add availability':'+ Add special hours';
@@ -268,7 +330,7 @@ function render(){
  }
  if(keys.length===7)$('exceptions').textContent='No overrides scheduled.';
 }
-for(const id of ['requests','shows','hours'])$(id).onclick=()=>{
+for(const id of tabs)$(id).onclick=()=>{
  if(!data || busy)return;
  tab=id;
  $('message').textContent='';
@@ -277,7 +339,7 @@ for(const id of ['requests','shows','hours'])$(id).onclick=()=>{
 for(const id of ['mode','date','day'])$(id).onchange=fill;
 $('action').onchange=changeAction;
 $('filter').onchange=renderApplications;
-$('reload').onclick=()=>load();
+$('reload').onclick=()=>tab==='visitors'?refreshVisitors():load();
 $('form').onsubmit=event=>{
  event.preventDefault();
  const key=$('mode').value==='weekly'?$('day').value:$('date').value;
