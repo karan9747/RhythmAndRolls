@@ -4,8 +4,9 @@ import { buildPushPayload } from '@block65/webcrypto-web-push';
 export class Inbox extends DurableObject {
   async fetch(request) {
     if (request.method === 'POST') {
+      const message=new URL(request.url).pathname==='/schedule'?'schedule':'application';
       for (const socket of this.ctx.getWebSockets()) {
-        try { socket.send('application'); } catch { socket.close(); }
+        try { socket.send(message); } catch { socket.close(); }
       }
       return new Response(null, {status:204});
     }
@@ -51,4 +52,12 @@ async function pushAll(env,id) {
 }
 export async function notify(env,id) {
   await Promise.all([inbox(env).fetch('https://inbox/new',{method:'POST'}),pushAll(env,id)]);
+}
+
+// Isolated from the authenticated application stream. Only signals a public schedule change.
+export function scheduleChannel(env){
+  return env.INBOX.get(env.INBOX.idFromName('public-schedule'));
+}
+export function announceSchedule(env,ctx){
+  ctx.waitUntil(scheduleChannel(env).fetch('https://inbox/schedule',{method:'POST'}));
 }

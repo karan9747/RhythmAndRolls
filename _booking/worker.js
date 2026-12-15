@@ -1,5 +1,5 @@
 import {applicationsQuery,deliver,hash} from './mail.js';
-import { inbox, notify, send, validSubscription } from './alerts.js';
+import { scheduleChannel, announceSchedule, inbox, notify, send, validSubscription } from './alerts.js';
 export { Inbox } from './alerts.js';
 import dashboard from './admin.html';
 
@@ -118,6 +118,10 @@ export default {
   async fetch(request,env,ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if(path==='/schedule/live' && request.method==='GET' &&
+       request.headers.get('Origin')===website && request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
+      return scheduleChannel(env).fetch(request);
+    }
     const admin = path==='/admin' || path.startsWith('/admin/');
     const headers = admin ? privateHeaders : publicHeaders;
     const reply = (data,status=200)=>Response.json(data,{headers,status});
@@ -252,7 +256,13 @@ export default {
         if(original!==key && Object.hasOwn(rules,key))return fail('That date already has a custom entry. Edit it directly.');
         delete rules[original];
       }
-      if(action==='remove'){
+      if(action==='cancel' && kind==='shows' && validDay(key)){
+        if(!slots[key])return conflict();
+        // A recurring show needs an explicit exception or it will immediately reappear.
+        if(rules[new Date(key).getUTCDay()])rules[key]=null;
+        else delete rules[key];
+      }
+      else if(action==='remove'){
         if(!validDay(key) || !Object.hasOwn(rules,key))return conflict();
         delete rules[key];
       }
@@ -266,7 +276,9 @@ export default {
       if(bookings.results.some(row=>!matches(slotFor(config,row.day),row))) return fail('This conflicts with an approved show. Review that booking first.',409);
       const result=await db.prepare('UPDATE settings SET config=?,revision=revision+1 WHERE revision=?')
         .bind(JSON.stringify(config),revision).run();
-      return result.meta.changes ? reply({saved:true}) : conflict();
+      if(!result.meta.changes)return conflict();
+      announceSchedule(env,ctx);
+      return reply({saved:true});
     }
     if(path==='/admin/retry' && data.status==='pending' && Number.isInteger(data.id)){
       const row=await db.prepare("SELECT * FROM applications WHERE id=? AND status='pending'").bind(data.id).first();
@@ -311,6 +323,7 @@ export default {
           (SELECT 1 FROM decision_mail WHERE delivery_key=?)`).bind(row.id,key)
       ]);
       if(!result.meta.changes)return conflict();
+      if(data.status==='approved' || row.status==='approved')announceSchedule(env,ctx);
       return reply({saved:true,mail:await deliver(env,row,data.status,key)});
     }
     return fail('Unknown action',404);

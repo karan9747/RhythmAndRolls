@@ -1,5 +1,44 @@
+// The public channel carries invalidations only. Always read the authoritative schedule.
+export function watchSchedule(refresh){
+  let socket, retry, pending=false, running=false;
+  async function sync(){
+    if(document.hidden)return;
+    if(running){pending=true;return}
+    running=true;
+    try{await refresh()}catch{}finally{
+      running=false;
+      if(pending){pending=false;sync()}
+    }
+  }
+  function connect(){
+    if(document.hidden || socket)return;
+    clearTimeout(retry);
+    const channel=new WebSocket('wss://rr-stage-preview.krk9747.workers.dev/schedule/live');
+    socket=channel;
+    channel.onopen=sync;
+    channel.onmessage=event=>{if(event.data==='schedule')sync()};
+    channel.onclose=()=>{
+      if(socket!==channel)return;
+      socket=null;
+      retry=setTimeout(connect,10000);
+    };
+  }
+  function resume(){sync();connect()}
+  function pause(){
+    clearTimeout(retry);
+    socket?.close();
+    socket=null;
+  }
+  document.addEventListener('visibilitychange',()=>document.hidden?pause():resume());
+  window.addEventListener('pagehide',pause);
+  window.addEventListener('pageshow',event=>{if(event.persisted)resume()});
+  window.addEventListener('online',resume);
+  let ticks=0;
+  setInterval(()=>{if(socket?.readyState!==1 || ++ticks%12===0)sync()},5000);
+  connect();
+}
 async function updateHours(){
-  const response=await fetch('https://rr-stage-preview.krk9747.workers.dev/schedule');
+  const response=await fetch('https://rr-stage-preview.krk9747.workers.dev/schedule',{cache:'no-store',signal:AbortSignal.timeout(8000)});
   if(!response.ok)return;
   const {hours,today}=await response.json();
   const container=document.getElementById('venue-hours');
@@ -31,4 +70,7 @@ async function updateHours(){
   }
   container.replaceChildren(fragment);
 }
-updateHours().catch(()=>{});
+if(document.getElementById('venue-hours')){
+  updateHours().catch(()=>{});
+  watchSchedule(updateHours);
+}

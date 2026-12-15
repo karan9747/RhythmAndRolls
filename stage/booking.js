@@ -10,7 +10,7 @@ function clock(time){
  const hour = Number(time.slice(0,2));
  return (hour%12 || 12)+time.slice(2)+(hour<12?' AM':' PM');
 }
-function render(preferred){
+function render(preferred,requireChoice=false){
  $('month').textContent = format(month,{month:'long',year:'numeric'});
  $('prev').disabled = month <= today;
  $('next').disabled = month >= lastMonth;
@@ -33,13 +33,22 @@ function render(preferred){
    button.onclick = () => {
      selected?.setAttribute('aria-pressed','false');
      selected = button;
+     $('submit').disabled=false;
+     $('scheduleNotice').hidden=true;
      button.setAttribute('aria-pressed','true');
      $('choice').textContent = label;
    };
    $('dates').append(button);
  }
  const initial = Array.from($('dates').children).find(b=>b.dataset.date===preferred) || $('dates').firstElementChild;
- $('submit').disabled = !initial;
+ $('submit').disabled = !initial || requireChoice;
+ if(requireChoice){
+   $('choice').textContent='Choose an available time.';
+   $('scheduleNotice').textContent='Your selected time is no longer available. Please choose another opening. Your details are saved on this page.';
+   $('scheduleNotice').hidden=false;
+   if(!initial)$('dates').textContent='No openings this month. Try the next month.';
+   return;
+ }
  if(initial){ initial.click(); $('dates').scrollTop=initial.offsetTop-$('dates').firstElementChild.offsetTop; }
  else { $('dates').textContent='No openings this month. Try the next month.'; $('choice').textContent='Choose an available date.'; }
 }
@@ -83,30 +92,39 @@ async function restoreRequest(){
   }
 }
 if(skip)excluded.add(skip);
-async function loadSlots() {
+let scheduleRequest=0;
+async function loadSlots(background=false) {
+  if(background && document.querySelector('main').inert)return;
+  const request=++scheduleRequest;
   try {
-    const response=await fetch(api+'/schedule',{cache:'no-store'});
+    const response=await fetch(api+'/schedule',{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!response.ok) throw new Error();
     const data=await response.json();
+    if(request!==scheduleRequest || (background && document.querySelector('main').inert))return;
+    const previous=slots;
+    const chosen=selected?.dataset.date;
     slots=data.slots;
     for(const [day,slot] of Object.entries(slots)){
       if(excluded.has([day,...slot].join(',')))delete slots[day];
     }
+    if(background && previous && today && key(today)===data.today && JSON.stringify(previous)===JSON.stringify(slots))return;
     if(skip && /^\d{4}-\d\d-\d\d,\d\d:\d\d,\d\d:\d\d$/.test(skip)){
       $('returning').hidden=false;
     }
     today=new Date(data.today+'T00:00');
     const first=Object.keys(slots).sort()[0] || data.today;
-    month=new Date(first.slice(0,7)+'-01T00:00');
+    if(!background || !month || key(month).slice(0,7)<data.today.slice(0,7))month=new Date(first.slice(0,7)+'-01T00:00');
     lastMonth=new Date(today);
     lastMonth.setDate(lastMonth.getDate()+366);
     lastMonth.setDate(1);
-    render();
+    const lost=chosen && String(previous[chosen])!==String(slots[chosen]);
+    render(chosen,lost || (background && !$('scheduleNotice').hidden));
     if(!Object.keys(slots).length) {
       $('dates').textContent='No dates are available right now. Please check back later.';
       $('next').disabled=true;
     }
   } catch {
+    if(request!==scheduleRequest || (background && slots))return;
     $('dates').textContent='Dates could not load. Please refresh or email the venue.';
     $('submit').disabled=true;
   }
@@ -156,9 +174,12 @@ $('act').onsubmit=async event=>{
     $('submit').disabled=!selected;
   }
 };
-window.addEventListener('pageshow',event=>{if(event.persisted)loadSlots()});
+
 document.querySelector('.close').onclick=()=>$('done').close();
-restoreRequest().then(loadSlots);
+restoreRequest().then(()=>loadSlots()).then(async()=>{
+ const {watchSchedule}=await import('/hours.js?v=live1');
+ watchSchedule(()=>loadSlots(true));
+});
 
 // A preview never changes a request. Only the artist's explicit confirmation does.
 async function reviewProposal(token){

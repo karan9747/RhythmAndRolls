@@ -132,12 +132,22 @@ dialog input,dialog select,#login input{width:100%}
 <span role="alert" id="editError"></span>
 <button type="button" id="cancel">Cancel</button><button class="save">Save changes</button>
 </form></dialog>
+<article id="oneShow" hidden>
+<h3>Remove one performance</h3>
+<p>Choose an upcoming opening. Other weeks and venue opening hours stay the same.</p>
+<div class="actions"><select id="upcoming" aria-label="Upcoming stage dates"></select><button class="decline" id="removeShow">Delete date</button></div>
+</article>
 <h3>Weekly schedule</h3><div id="regular"></div>
 <h3 id="exceptionTitle"></h3><div id="exceptions"></div>
 </section>
 <div class="actions" style="margin:26px 0"><button id="checkUpdate">Check for updates</button><small role="status" id="updateStatus"></small></div>
 </main>
-<dialog id="proposal" aria-labelledby="offerTitle">
+<dialog id="deletion" aria-labelledby="deleteTitle">
+<h2 id="deleteTitle"></h2><p id="deleteText"></p>
+<p role="alert" class="decline" id="deleteError"></p>
+<div class="actions"><button id="keepDate">Cancel</button><button id="confirmDelete" class="decline">Delete</button></div>
+</dialog>
+<dialog id="proposal"  aria-labelledby="offerTitle">
 <h2 id="offerTitle">Suggest a new time</h2>
 <p id="artistInfo"></p>
 <label>Available performances · Central Time<select id="offerSlot"></select></label>
@@ -239,11 +249,13 @@ async function load(path,body){
  try{
   if(body){
    const outcome=await post(path,{...body,revision:data.revision});
+   $('deletion').close();
    $('editor').close();
    $('proposal').close();
-   $('savedTitle').textContent=body.action==='remove'?'Deleted':path==='suggest'?(outcome.mail==='sent'?'Suggestion sent':'Delivery unconfirmed'):'Saved';
+   $('savedTitle').textContent=body.action==='cancel'?'Date removed':body.action==='remove'?(body.kind==='shows'?'Weekly schedule restored':'Deleted'):path==='suggest'?(outcome.mail==='sent'?'Suggestion sent':'Delivery unconfirmed'):'Saved';
    $('savedDetail').textContent=path==='suggest'?
      dateLabel(body.day)+' · '+clock(body.start)+' – '+clock(body.end)+' CT. '+(outcome.mail==='sent'?'Awaiting the artist’s response.':'Try sending the suggestion again.'):
+     body.action==='cancel'?dateLabel(body.key)+' is no longer available on the booking page.':
      body.action==='remove'?dateLabel(body.key)+' now follows the weekly schedule.':path==='rule'?
       dateLabel(body.key)+' · '+(body.kind==='shows'?'Stage availability':'Opening hours')+' updated.':
       'Application '+body.status+'. '+(outcome.mail==='sent'?'Email accepted for delivery.':
@@ -260,7 +272,7 @@ async function load(path,body){
   render();
   if(!started)startUpdates();
  }catch(error){
-  const target=$('proposal').open?'offerError':$('editor').open?'editError':$('app').hidden?'loginError':'message';
+  const target=$('deletion').open?'deleteError':$('proposal').open?'offerError':$('editor').open?'editError':$('app').hidden?'loginError':'message';
   $(target).textContent=error.message;
   if($('app').hidden)showLogin();
  }finally{
@@ -393,6 +405,30 @@ async function refreshVisitors(){
 setInterval(refreshVisitors,15000);
 document.addEventListener('visibilitychange',refreshVisitors);
 window.addEventListener('online',refreshVisitors);
+function confirmRemoval(key,action){
+ const kind=tab;
+ const cancel=action==='cancel';
+ const restore=!cancel && kind==='shows' && (!data.config.shows[key] || data.slots[key]);
+ const title=cancel?'Delete stage date':restore?'Restore weekly schedule':kind==='shows'?'Delete custom stage date':'Delete custom hours';
+ $('deleteTitle').textContent=title+'?';
+ $('deleteText').textContent=dateLabel(key)+' · '+(cancel?
+  'Remove this opening from the booking page. Other dates and venue hours will stay the same.':
+  'This date will follow the regular weekly schedule.');
+ $('deleteError').textContent='';
+ const submit=$('confirmDelete');
+ submit.textContent=restore?'Restore':'Delete';
+ submit.onclick=async()=>{
+  if(busy)return;
+  submit.disabled=true;
+  $('deleteError').textContent='Saving…';
+  try{await load('rule',{kind,key,action})}
+  finally{submit.disabled=false;}
+ };
+ $('deletion').showModal();
+}
+$('keepDate').onclick=()=>{if(!busy)$('deletion').close()};
+$('deletion').oncancel=event=>{if(busy)event.preventDefault()};
+$('removeShow').onclick=()=>confirmRemoval($('upcoming').value,'cancel');
 function render(){
  for(const id of tabs)$(id).setAttribute('aria-pressed',id===tab);
  $('inbox').hidden=tab!=='requests';
@@ -401,6 +437,16 @@ function render(){
  if(tab==='visitors')return refreshVisitors();
  if(tab==='requests')return renderApplications();
  const show=tab==='shows';
+ $('oneShow').hidden=!show;
+ if(show){
+  const list=$('upcoming');
+  list.replaceChildren();
+  for(const [day,[start,end]] of Object.entries(data.slots)){
+   list.add(new Option(dateLabel(day)+' · '+clock(start)+' – '+clock(end)+' CT',day));
+  }
+  $('removeShow').disabled=!list.length;
+  if(!list.length)list.add(new Option('No upcoming openings',''));
+ }
  $('add').textContent=show?'+ Add availability':'+ Add special hours';
  $('heading').textContent=show?'Stage availability':'Venue opening hours';
  $('guide').textContent=show?'Set one performance per night. A specific date overrides the weekly schedule. Only shows within opening hours appear.':'Set regular hours or override them for a holiday. Closing a date hides performance slots for that day.';
@@ -415,16 +461,18 @@ function render(){
  for(const key of keys){
   const range=rules[key];
   const line=element('article','','line');
-  line.append(element('strong',dateLabel(key)),element('span',range?range.map(clock).join(' – '):'Closed'));
+  line.append(element('strong',dateLabel(key)),element('span',range?range.map(clock).join(' – '):show && key.length>1?'Removed from booking page':'Closed'));
   const controls=element('div','','line');
   controls.append(button('Edit',()=>{
     $('mode').value=key.length===1?'weekly':'date';
     $(key.length===1?'day':'date').value=key;
     openEditor(key.length>1?key:undefined);
   }));
-  if(key.length>1)controls.append(button('Delete',()=>{
-    if(confirm('Delete the custom '+(show?'stage date':'hours')+' for '+dateLabel(key)+'? The weekly schedule will apply.'))load('rule',{kind:tab,key,action:'remove'});
-  },'decline'));
+  if(key.length>1){
+   if(show && data.slots[key])controls.append(button('Delete date',()=>confirmRemoval(key,'cancel'),'decline'));
+   const reset=show && (!range || data.slots[key]);
+   controls.append(button(reset?'Restore weekly schedule':'Delete',()=>confirmRemoval(key,'remove'),reset?'':'decline'));
+  }
   line.append(controls);
   $(key.length===1?'regular':'exceptions').append(line);
  }

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 registerHooks({load(url,ctx,next){
   if(url.endsWith('/admin.html'))return {shortCircuit:true,format:'module',source:'export default ""'};
-  if(url.endsWith('/alerts.js'))return {shortCircuit:true,format:'module',source:'export let inbox,notify=async()=>{},send,validSubscription,Inbox'};
+  if(url.endsWith('/alerts.js'))return {shortCircuit:true,format:'module',source:'export let scheduleChannel,announceSchedule=()=>{},inbox,notify=async()=>{},send,validSubscription,Inbox'};
   return next(url,ctx);
 }});
 const {default:worker}=await import('./worker.js');
@@ -171,3 +171,16 @@ for(const kind of ['hours','shows']){
  assert.equal((await rule({kind,key:day,action:'closed'})).status,409);
 }
 console.log('Suggestions, private acceptance, schedule edits, deletion and approved booking protections passed.');
+
+const cancel=async key=>rule({kind:'shows',action:'cancel',key});
+assert.equal((await cancel(day)).status,409);
+assert.equal((await cancel(next)).status,200);
+const publicSlots=async()=> (await (await worker.fetch(new Request(origin+'/schedule'),env)).json()).slots;
+assert.equal((await publicSlots())[next],undefined);
+assert.deepEqual((await publicSlots())[later],['19:00','22:00']);
+assert.equal((await rule({kind:'shows',key:next,action:'remove'})).status,200);
+assert.deepEqual((await publicSlots())[next],['19:00','22:00']);
+assert.equal((await rule({kind:'shows',key:next,start:'18:00',end:'21:00',action:'set'})).status,200);
+assert.equal((await cancel(next)).status,200);
+assert.equal((await publicSlots())[next],undefined);
+console.log('Deleting one recurring date, custom override, approved show and restoration passed.');
