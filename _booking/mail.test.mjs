@@ -1,0 +1,134 @@
+// Run with Node 24. No network or persistent applicant records.
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+registerHooks({load(url,ctx,next){
+  if(url.endsWith('/admin.html'))return {shortCircuit:true,format:'module',source:'export default ""'};
+  if(url.endsWith('/alerts.js'))return {shortCircuit:true,format:'module',source:'export let inbox,notify=async()=>{},send,validSubscription,Inbox'};
+  return next(url,ctx);
+}});
+const {default:worker}=await import('./worker.js');
+const db=new DatabaseSync(':memory:');
+for(const file of ['schema','alerts','mail','receipts','rebooking'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
+const env={RESEND_API_KEY:'test',PUSH_KEYS:'{}',DB:{
+  prepare(sql){
+    const stmt=db.prepare(sql);
+    let args=[];
+    return {bind(...values){args=values;return this},first:()=>stmt.get(...args),
+      all:()=>({results:stmt.all(...args)}),run:()=>{const meta=stmt.run(...args);return {meta:{...meta,last_row_id:meta.lastInsertRowid}}}};
+  },
+  batch:queries=>queries.map(q=>q.allWithMeta ? q.allWithMeta():q.all())
+}};
+const prepare=env.DB.prepare;
+env.DB.prepare=sql=>{
+  const q=prepare(sql);
+  q.allWithMeta=/^SELECT/i.test(sql)?q.all:q.run;
+  return q;
+};
+const origin='https://example.test';
+db.prepare('INSERT INTO admin_sessions VALUES(?,unixepoch()+600)').run(createHash('sha256').update('test').digest('hex'));
+const call=(path,body)=>worker.fetch(new Request(origin+'/admin/'+path,{method:body?'POST':'GET',
+  headers:{Origin:origin,Cookie:'__Host-rails=test','Content-Type':'application/json'},body:JSON.stringify(body)}),env);
+let calls=[];
+globalThis.fetch=async(url,options)=>{
+  calls.push({url,key:options.headers['Idempotency-Key'],payload:JSON.parse(options.body)});
+  return calls.length===2?new Response(null,{status:503}):Response.json({id:'simulated'});
+};
+const day=Object.keys(await (await worker.fetch(new Request(origin+'/schedule'),env)).json().then(r=>r.slots))[0];
+db.prepare("INSERT INTO applications(day,start,end,email,performer) VALUES(?,'19:00','22:00','test@example.org',?)")
+  .run(day,JSON.stringify({artist:'A & <B>'}));
+const approve={id:1,status:'approved',revision:1};
+assert.equal((await (await call('decision',approve)).json()).mail,'sent');
+assert.equal((await call('decision',approve)).status,409);
+assert.equal((await call('decision',{...approve,revision:2})).status,409);
+const decline={id:1,status:'declined',revision:2};
+assert.equal((await (await call('decision',decline)).json()).mail,'failed');
+assert.equal((await (await call('applications')).json())[0].mail,'failed');
+assert.equal((await (await call('retry',{...decline,revision:3})).json()).mail,'sent');
+assert.equal((await call('retry',{...decline,revision:3})).status,409);
+assert.equal(calls.length,3);
+assert.equal(calls[1].key,calls[2].key);
+assert.notEqual(calls[0].key,calls[1].key);
+for(const {payload} of calls){
+  assert.match(payload.html,/A &amp; &lt;B&gt;/);
+  assert.match(payload.text,/7:00 PM – 10:00 PM Central Time/);
+  assert.equal(payload.from,'Rhythm & Rails <info@rhythmnrails.com>');
+  assert.deepEqual(payload.to,['test@example.org']);
+}
+assert.match(calls[0].payload.text,/Performance approved/);
+assert.match(calls[1].payload.text,/Request declined/);
+console.log('Decision, duplicate, failure, retry and template checks passed.');
+const rebook='https://rhythmnrails.com/stage/#skip='+day+',19:00,22:00';
+const token=calls[1].payload.text.match(/&rebook=([a-f0-9]{64})/)[1];
+assert.ok(calls[1].payload.html.includes('href="'+rebook+'&amp;rebook='+token+'"'));
+assert.ok(calls[2].payload.text.includes(rebook+'&rebook='+token));
+const restore=token=>worker.fetch(new Request(origin+'/rebook',{method:'POST',
+  headers:{Origin:'https://rhythmnrails.com','Content-Type':'application/json'},
+  body:JSON.stringify({token})}),env);
+assert.equal((await restore('0'.repeat(64))).status,410);
+assert.equal((await restore(token)).headers.get('Cache-Control'),'no-store');
+assert.equal((await (await restore(token)).json()).artist.artist,'A & <B>');
+const form={artist:'The Test Band',email:'test@example.org',day,start:'19:00',end:'22:00',size:3,fee:'400',phone:'',genre:'',video:'',notes:''};
+const apply=(fields)=>worker.fetch(new Request(origin+'/apply',{method:'POST',
+  headers:{Origin:'https://rhythmnrails.com','Content-Type':'application/json'},
+  body:JSON.stringify({...form,...fields})}),env,{waitUntil(){}});
+assert.equal((await apply({email:'TEST@example.org'})).status,409);
+assert.equal(calls.length,3);
+const other={email:'other@example.org'};
+assert.equal((await (await apply(other)).json()).mail,'sent');
+assert.equal((await apply(other)).status,409);
+assert.equal(calls.length,4);
+assert.match(calls[3].payload.text,/Pending approval/);
+assert.match(calls[3].payload.html,/PENDING APPROVAL/);
+assert.deepEqual(calls[3].payload.to,[other.email]);
+assert.equal((await call('decision',{id:2,status:'approved',revision:3})).status,200);
+assert.equal((await apply({email:'new@example.org'})).status,409);
+const schedule=await (await worker.fetch(new Request(origin+'/schedule'),env)).json();
+assert.ok(!schedule.slots[day]);
+const next=Object.keys(schedule.slots)[0];
+env.RESEND_API_KEY='';
+assert.equal((await (await apply({day:next})).json()).mail,'failed');
+env.RESEND_API_KEY='test';
+const retry={id:3,status:'pending',revision:4};
+assert.equal((await (await call('retry',retry)).json()).mail,'sent');
+assert.equal((await call('retry',retry)).status,409);
+assert.equal((await call('decision',retry)).status,404);
+console.log('Pending receipt, retry, rebooking, declined and reserved slot checks passed.');
+assert.equal((await apply({token,email:'different@example.org'})).status,409);
+assert.equal((await restore(token)).status,200);
+const later=Object.keys(schedule.slots)[1];
+assert.equal((await apply({token,day:later})).status,201);
+assert.equal((await restore(token)).status,410);
+assert.equal((await apply({token,day:later})).status,410);
+assert.equal((await call('decision',{id:4,status:'declined',revision:4})).status,200);
+const second=calls.at(-1).payload.text.match(/&rebook=([a-f0-9]{64})/)[1];
+const restored=await (await restore(second)).json();
+assert.deepEqual(restored.artist,{artist:form.artist,size:3,fee:400,email:form.email,genre:'',phone:'',video:'',notes:''});
+assert.deepEqual(restored.excluded,[later,form.start,form.end]);
+db.exec('UPDATE rebooking_links SET expires=0');
+assert.equal((await restore(second)).status,410);
+console.log('Rebooking details, private link validation, expiry and reuse checks passed.');
+
+const {decisionEmail}=await import('./decision-email.js');
+const {palettes}=await import('../stage/palettes.js');
+for(const status of ['pending','approved','declined']){
+  const render=genre=>decisionEmail({...form,performer:JSON.stringify({...form,genre})},status,'example');
+  const base=render('');
+  assert.match(base.html,/bgcolor="#123d31"/);
+  for(const [genre,ink,light] of palettes){
+    const mail=render(genre);
+    assert.ok(mail.html.includes('bgcolor="'+ink+'"'));
+    assert.ok(mail.html.includes('bgcolor="'+light+'"'));
+    assert.equal(mail.text,base.text);
+  }
+  const mix=render('JAZZ, blues, Jazz');
+  assert.match(mix.html,/linear-gradient\(110deg,#174989,#523285\)/);
+  assert.ok(mix.html.includes('bgcolor="#523285"'));
+  assert.ok(mix.html.includes('bgcolor="#174989"'));
+  const custom=render('Swing <script>bad()</script>').html;
+  assert.match(custom,/bgcolor="#345964"/);
+  assert.ok(!custom.includes('<script>'));
+}
+console.log('All booking email themes, safe custom styles and plain text passed.');

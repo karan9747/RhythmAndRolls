@@ -1,0 +1,256 @@
+import {applicationsQuery,deliver,hash} from './mail.js';
+import { inbox, notify, send, validSubscription } from './alerts.js';
+export { Inbox } from './alerts.js';
+import dashboard from './admin.html';
+
+const website = 'https://rhythmnrails.com';
+const privateHeaders = {
+  'Cache-Control':'no-store', 'X-Frame-Options':'DENY',
+  'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex'
+};
+const publicHeaders = {
+  ...privateHeaders, 'Access-Control-Allow-Origin':website,
+  'Access-Control-Allow-Headers':'Content-Type', 'Access-Control-Allow-Methods':'GET, POST'
+};
+const central = new Intl.DateTimeFormat('en-CA', {
+  timeZone:'America/Chicago', year:'numeric', month:'2-digit', day:'2-digit'
+});
+const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+function validDay(day) {
+  return /^\d{4}-\d\d-\d\d$/.test(day) && Number.isFinite(Date.parse(day)) &&
+    new Date(day).toISOString().slice(0,10) === day;
+}
+function slotFor(config, day) {
+  const weekday = new Date(day).getUTCDay();
+  const value = rules => Object.hasOwn(rules,day) ? rules[day] : rules[weekday];
+  const hours = value(config.hours);
+  const slot = value(config.shows);
+  if (hours && slot && slot[0]>=hours[0] && slot[1]<=hours[1]) return slot;
+}
+function availability(config, today, booked) {
+  const slots = {};
+  const date = new Date(today);
+  for(let i=0;i<366;i++) {
+    date.setUTCDate(date.getUTCDate()+1);
+    const day = date.toISOString().slice(0,10);
+    const slot = slotFor(config,day);
+    if(slot && !booked.has(day)) slots[day]=slot;
+  }
+  return slots;
+}
+const sessionCookie='__Host-rails';
+const lifetime=30*86400;
+async function adminAccess(request,env,url){
+  const path=url.pathname;
+  const headers=privateHeaders;
+  const error=(message,status)=>Response.json({error:message},{headers,status});
+  const post=request.method==='POST';
+  if (request.method==='GET' && path==='/admin') return new Response(dashboard,{
+    headers:{...headers,'Content-Type':'text/html; charset=utf-8'}
+  });
+  if(post && (request.headers.get('Origin')!==url.origin || request.headers.get('Content-Type')!=='application/json'))
+    return error('Access denied',403);
+  if(Number(request.headers.get('Content-Length'))>18000) return error('Request too large',413);
+  const db=env.DB;
+  if(post && path==='/admin/login'){
+    const credentials=await request.json().catch(()=>null);
+    if(!env.ADMIN_PASSWORD || credentials?.username!=='rails' || typeof credentials.password!=='string' ||
+       !crypto.subtle.timingSafeEqual(new TextEncoder().encode(await hash(credentials.password)),
+          new TextEncoder().encode(await hash(env.ADMIN_PASSWORD)))) return error('Check your username and password.',401);
+    const token=crypto.randomUUID()+crypto.randomUUID();
+    await db.batch([
+      db.prepare('DELETE FROM admin_sessions WHERE expires<=unixepoch()'),
+      db.prepare('INSERT INTO admin_sessions VALUES(?,unixepoch()+?)').bind(await hash(token),lifetime)
+    ]);
+    return Response.json({ok:true},{headers:{...headers,'Set-Cookie':
+      sessionCookie+'='+token+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+lifetime}});
+  }
+  const cookie=request.headers.get('Cookie')?.split(/; */).find(part=>part.startsWith(sessionCookie+'='));
+  if(!cookie) return error('Sign in from the installed app.',401);
+  const session=await hash(cookie.slice(sessionCookie.length+1));
+  if(!await db.prepare('SELECT 1 FROM admin_sessions WHERE token=? AND expires>unixepoch()').bind(session).first())
+    return error('Please sign in again.',401);
+  if(path==='/admin/live' && request.headers.get('Upgrade')==='websocket'){
+    if(request.headers.get('Origin')!==url.origin)return error('Access denied',403);
+    return inbox(env).fetch(request);
+  }
+  if(post && path==='/admin/logout'){
+    await db.prepare('DELETE FROM admin_sessions WHERE token=?').bind(session).run();
+    return Response.json({ok:true},{headers:{...headers,'Set-Cookie':sessionCookie+'=; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'}});
+  }
+  if(post && path==='/admin/test'){
+    const row=await db.prepare('SELECT subscription FROM devices WHERE session=?').bind(session).first();
+    if(!row)return error('Enable notifications on this device first.',400);
+    try{
+      const status=await send(env,row,'test');
+      if(status===404 || status===410)return error('Subscription expired. Enable notifications again.',410);
+      if(status<200 || status>=300)return error('Push service unavailable. Retry in a moment.',502);
+      return Response.json({ok:true},{headers});
+    }catch{
+      return error('Push service unavailable. Retry in a moment.',502);
+    }
+  }
+  if(post && path==='/admin/device'){
+    const sub=await request.json().catch(()=>null);
+    if(!validSubscription(sub))return error('Invalid push subscription.',400);
+    await db.prepare('INSERT OR REPLACE INTO devices(endpoint,subscription,session) VALUES(?,?,?)')
+      .bind(sub.endpoint,JSON.stringify(sub),session).run();
+    return Response.json({ok:true},{headers});
+  }
+}
+function matches(slot, row) {
+  return slot && slot[0]===row.start && slot[1]===row.end;
+}
+function validatePerformer(data) {
+  const fields = {artist:120,genre:512,email:254,phone:48,video:1000,notes:2500};
+  const result = {};
+  for (const [key,limit] of Object.entries(fields)) {
+    if (typeof data[key]!=='string' || data[key].length>limit) return;
+    result[key]=data[key].trim();
+  }
+  if (!result.artist || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(result.email)) return;
+  if(result.video && !/^https?:\/\//i.test(result.video)) return;
+  if(!Number.isInteger(data.size) || data.size<1 || data.size>999) return;
+  if(!/^\d{1,8}(\.\d{1,2})?$/.test(data.fee)) return;
+  return {...result, size:data.size, fee:Number(data.fee)};
+}
+export default {
+  async fetch(request,env,ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const admin = path==='/admin' || path.startsWith('/admin/');
+    const headers = admin ? privateHeaders : publicHeaders;
+    const reply = (data,status=200)=>Response.json(data,{headers,status});
+    const fail = (error,status=400)=>reply({error},status);
+    const conflict = ()=>fail('Availability changed. Reload to see the latest schedule.',409);
+    if (admin) {
+      const response=await adminAccess(request,env,url);
+      if(response)return response;
+    } else if (!['/schedule','/apply','/rebook'].includes(path)) return fail('Unknown page',404);
+    if(!admin && request.method==='OPTIONS') return new Response(null,{headers,status:204});
+    const db=env.DB;
+    if(path==='/admin/applications' && request.method==='GET'){
+      const {results}=await db.prepare(applicationsQuery).all();
+      return reply(results);
+    }
+    const today=central.format(new Date());
+    const readSettings=db.prepare('SELECT * FROM settings WHERE id=1');
+    const readBookings=db.prepare("SELECT day,start,end FROM applications WHERE status='approved' AND day> ?").bind(today);
+    const [settings,bookings]=await db.batch([readSettings,readBookings]);
+    const {revision,config:json}=settings.results[0];
+    const config=JSON.parse(json);
+    const slots=availability(config,today,new Set(bookings.results.map(row=>row.day)));
+    if(request.method==='GET' && path==='/schedule') return reply({today,slots,hours:config.hours});
+    if(request.method==='GET' && path==='/admin/data') {
+      const {results}=await db.prepare(applicationsQuery).all();
+      return reply({config,revision,today,applications:results,pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
+    }
+    if(request.method!=='POST' || request.headers.get('Origin')!==(admin?url.origin:website) ||
+       request.headers.get('Content-Type')!=='application/json') return fail('Access denied',403);
+    if(Number(request.headers.get('Content-Length'))>18000) return fail('Request too large',413);
+    const data=await request.json().catch(()=>null);
+    if(!data || typeof data!=='object') return fail('Invalid form');
+    if(path==='/rebook' || (path==='/apply' && data.token)){
+      const unavailable=()=>fail('This private link is no longer available.',410);
+      if(typeof data.token!=='string' || !/^[a-f0-9]{64}$/.test(data.token))return unavailable();
+      const previous=await db.prepare(`SELECT a.performer,a.day,a.start,a.end FROM rebooking_links l
+        JOIN applications a ON a.id=l.application_id
+        WHERE l.digest=? AND l.expires>unixepoch() AND a.status='declined'`)
+        .bind(await hash(data.token)).first();
+      if(!previous)return unavailable();
+      if(path==='/rebook')return reply({artist:JSON.parse(previous.performer),
+        excluded:[previous.day,previous.start,previous.end]});
+      if(previous.day===data.day && matches([previous.start,previous.end],data))return conflict();
+    }
+    if(path==='/apply') {
+      const artist=validatePerformer(data);
+      if(!artist) return fail('Check the name, email, group size, price and link.');
+      if(!validDay(data.day) || !matches(slots[data.day],data)) return conflict();
+      // Limit bursts of automatic mail to any one address.
+      const recent=await db.prepare(`SELECT count(*) AS total FROM applications
+        WHERE email=? AND submitted>=datetime('now','-10 minutes')`).bind(artist.email).first();
+      if(recent.total>=5)return fail('Please wait a few minutes before requesting another date.',429);
+      const digest=data.token?await hash(data.token):null;
+      const insert=db.prepare(`INSERT OR IGNORE INTO applications(day,start,end,email,performer)
+        SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM settings WHERE revision=?)
+        AND NOT EXISTS(SELECT 1 FROM applications WHERE day=? AND status='approved')
+        AND (? IS NULL OR EXISTS(SELECT 1 FROM rebooking_links WHERE digest=? AND expires>unixepoch()))`)
+        .bind(data.day,data.start,data.end,artist.email,JSON.stringify(artist),revision,data.day,digest,digest);
+      // Consume only after a successful insert, so a schedule conflict keeps the link usable.
+      const [result]=await db.batch([insert,db.prepare(
+        'DELETE FROM rebooking_links WHERE digest=? AND changes()=1').bind(digest)]);
+      if(!result.meta.changes) return fail('This slot is unavailable or you already applied with that email.',409);
+      const id=result.meta.last_row_id;
+      ctx.waitUntil(notify(env,id));
+      const receipt=await db.prepare('SELECT delivery_key FROM receipt_mail WHERE application_id=?').bind(id).first();
+      const row={day:data.day,start:data.start,end:data.end,email:artist.email,performer:JSON.stringify(artist)};
+      const mail=await deliver(env,row,'pending',receipt.delivery_key).catch(()=>'failed');
+      return reply({received:true,mail},201);
+    }
+    if(data.revision!==revision) return conflict();
+    if(path==='/admin/rule') {
+      const {kind,key,action,start,end}=data;
+      if(!['hours','shows'].includes(kind) || typeof key!=='string' ||
+         !(/^[0-6]$/.test(key) || validDay(key))) return fail('Choose a weekday or a valid date.');
+      const rules=config[kind];
+      if(action==='remove') delete rules[key];
+      else if(action==='closed') rules[key]=null;
+      else if(action==='set' && time.test(start) && time.test(end) && start<end) rules[key]=[start,end];
+      else return fail('The end time must be later than the start time.');
+      if(kind==='shows' && action==='set') {
+        const hours=Object.hasOwn(config.hours,key)?config.hours[key]:config.hours[new Date(key).getUTCDay()];
+        if(!hours || start<hours[0] || end>hours[1]) return fail('Choose a time within opening hours.');
+      }
+      if(bookings.results.some(row=>!matches(slotFor(config,row.day),row))) return fail('This conflicts with an approved show. Review that booking first.',409);
+      const result=await db.prepare('UPDATE settings SET config=?,revision=revision+1 WHERE revision=?')
+        .bind(JSON.stringify(config),revision).run();
+      return result.meta.changes ? reply({saved:true}) : conflict();
+    }
+    if(path==='/admin/retry' && data.status==='pending' && Number.isInteger(data.id)){
+      const row=await db.prepare("SELECT * FROM applications WHERE id=? AND status='pending'").bind(data.id).first();
+      if(!row)return conflict();
+      const retry=await db.prepare(`UPDATE receipt_mail SET state='sending',attempted=unixepoch()
+        WHERE application_id=? AND (state='failed' OR (state='sending' AND attempted<unixepoch()-90))
+        AND EXISTS(SELECT 1 FROM applications WHERE id=? AND status='pending') RETURNING delivery_key`)
+        .bind(row.id,row.id).first();
+      if(!retry)return conflict();
+      return reply({saved:true,mail:await deliver(env,row,'pending',retry.delivery_key)});
+    }
+    if(['/admin/decision','/admin/retry'].includes(path) && Number.isInteger(data.id) && ['approved','declined'].includes(data.status)) {
+      const row=await db.prepare('SELECT * FROM applications WHERE id=?').bind(data.id).first();
+      if(!row) return conflict();
+      if(path==='/admin/retry'){
+        if(row.status!==data.status)return conflict();
+        const retry=await db.prepare(`UPDATE decision_mail SET state='sending',attempted=unixepoch()
+          WHERE application_id=? AND decision=? AND (state='failed' OR
+          (state='sending' AND attempted < unixepoch()-90))
+          AND EXISTS(SELECT 1 FROM settings WHERE revision=?) RETURNING delivery_key`)
+          .bind(row.id,row.status,revision).first();
+        if(!retry)return conflict();
+        return reply({saved:true,mail:await deliver(env,row,row.status,retry.delivery_key)});
+      }
+      if(row.status===data.status) return conflict();
+      if(data.status==='approved' && !matches(slots[row.day],row)) return conflict();
+      const key=crypto.randomUUID();
+      // Reserve the email and save the decision atomically. A stale request cannot send.
+      const [result]=await db.batch([
+        db.prepare(`INSERT INTO decision_mail(application_id,decision,delivery_key,state,attempted)
+          SELECT id,?,?,'sending',unixepoch() FROM applications WHERE id=? AND status=?
+          AND EXISTS(SELECT 1 FROM settings WHERE revision=?)
+          ON CONFLICT(application_id) DO UPDATE SET decision=excluded.decision,
+          delivery_key=excluded.delivery_key,state='sending',attempted=excluded.attempted,provider_id=NULL
+          WHERE state!='sending' OR attempted<unixepoch()-90`)
+          .bind(data.status,key,row.id,row.status,revision),
+        db.prepare(`UPDATE applications SET status=? WHERE id=? AND EXISTS
+          (SELECT 1 FROM decision_mail WHERE delivery_key=?)`).bind(data.status,row.id,key),
+        db.prepare(`UPDATE settings SET revision=revision+1 WHERE id=1 AND EXISTS
+          (SELECT 1 FROM decision_mail WHERE delivery_key=?)`).bind(key),
+        db.prepare(`DELETE FROM rebooking_links WHERE application_id=? AND EXISTS
+          (SELECT 1 FROM decision_mail WHERE delivery_key=?)`).bind(row.id,key)
+      ]);
+      if(!result.meta.changes)return conflict();
+      return reply({saved:true,mail:await deliver(env,row,data.status,key)});
+    }
+    return fail('Unknown action',404);
+  }
+};

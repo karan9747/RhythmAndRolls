@@ -1,0 +1,161 @@
+import {restoreGenres} from './genres.js?v=shared1';
+
+const $ = id => document.getElementById(id);
+const api='https://rr-stage-preview.krk9747.workers.dev';
+let today, month, selected, slots, lastMonth;
+const key = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const format = (d,opts) => d.toLocaleDateString('en-US',opts);
+const mins = time => Number(time.slice(0,2))*60 + Number(time.slice(3));
+function clock(time){
+ const hour = Number(time.slice(0,2));
+ return (hour%12 || 12)+time.slice(2)+(hour<12?' AM':' PM');
+}
+function render(preferred){
+ $('month').textContent = format(month,{month:'long',year:'numeric'});
+ $('prev').disabled = month <= today;
+ $('next').disabled = month >= lastMonth;
+ $('dates').replaceChildren();
+ selected = null;
+ for(let d=new Date(month);d.getMonth()===month.getMonth();d.setDate(d.getDate()+1)){
+   const slot = slots[key(d)];
+   if(!slot || d<=today) continue;
+   const [start,end] = slot;
+   const duration = (mins(end)-mins(start)+1440)%1440;
+   const hours = Math.floor(duration/60);
+   const length = [hours && hours+' hr',duration%60 && duration%60+' min'].filter(Boolean).join(' ');
+   const time = clock(start)+' – '+clock(end);
+   const label = format(d,{weekday:'long',month:'short',day:'numeric'})+' · '+time+' CT';
+   const button = document.createElement('button');
+   button.className = 'slot';
+   button.dataset.date = key(d);
+   button.innerHTML = '<span class="date"><small>'+format(d,{month:'short'}).toUpperCase()+'</small><b>'+d.getDate()+'</b></span><span>'+format(d,{weekday:'long'})+'<span class="time">'+time+' · '+length+'</span></span><span class="radio"></span>';
+   button.setAttribute('aria-pressed','false');
+   button.onclick = () => {
+     selected?.setAttribute('aria-pressed','false');
+     selected = button;
+     button.setAttribute('aria-pressed','true');
+     $('choice').textContent = label;
+   };
+   $('dates').append(button);
+ }
+ const initial = Array.from($('dates').children).find(b=>b.dataset.date===preferred) || $('dates').firstElementChild;
+ $('submit').disabled = !initial;
+ if(initial){ initial.click(); $('dates').scrollTop=initial.offsetTop-$('dates').firstElementChild.offsetTop; }
+ else { $('dates').textContent='No openings this month. Try the next month.'; $('choice').textContent='Choose an available date.'; }
+}
+$('prev').onclick=()=>{month.setMonth(month.getMonth()-1);render()};
+$('next').onclick=()=>{month.setMonth(month.getMonth()+1);render()};
+for(const id of ['solo','band']) $(id).onclick=()=>{
+ $('size').hidden=$('size').querySelector('input').disabled=id==='solo';
+ for(const type of ['solo','band']) $(type).setAttribute('aria-pressed',type===id);
+};
+const excluded=new Set();
+const params=new URLSearchParams(location.hash.slice(1));
+const skip=params.get('skip');
+let token=params.get('rebook');
+async function restoreRequest(){
+  if(!token)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  const notice=$('returning');
+  notice.hidden=false;
+  notice.textContent='Loading your previous request…';
+  $('act').inert=true;
+  try {
+    const response=await fetch(api+'/rebook',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({token}),cache:'no-store',signal:AbortSignal.timeout(10000)
+    });
+    if(!response.ok)throw new Error();
+    const {artist,excluded:previous}=await response.json();
+    excluded.add(previous.join(','));
+    $(artist.size>1?'band':'solo').click();
+    restoreGenres(artist.genre);
+    for(const name of ['artist','fee','email','phone','video','notes','size']){
+      if(name==='size' && artist.size===1)continue;
+      $('act').elements.namedItem(name).value=artist[name]??'';
+    }
+    notice.textContent='We filled in your previous details. Choose another opening, review your details and submit.';
+  }catch{
+    token=null;
+    notice.textContent='Unable to load your details. Reopen the original email link or fill in the form below.';
+  }finally{
+    $('act').inert=false;
+  }
+}
+if(skip)excluded.add(skip);
+async function loadSlots() {
+  try {
+    const response=await fetch(api+'/schedule',{cache:'no-store'});
+    if(!response.ok) throw new Error();
+    const data=await response.json();
+    slots=data.slots;
+    for(const [day,slot] of Object.entries(slots)){
+      if(excluded.has([day,...slot].join(',')))delete slots[day];
+    }
+    if(skip && /^\d{4}-\d\d-\d\d,\d\d:\d\d,\d\d:\d\d$/.test(skip)){
+      $('returning').hidden=false;
+    }
+    today=new Date(data.today+'T00:00');
+    const first=Object.keys(slots).sort()[0] || data.today;
+    month=new Date(first.slice(0,7)+'-01T00:00');
+    lastMonth=new Date(today);
+    lastMonth.setDate(lastMonth.getDate()+366);
+    lastMonth.setDate(1);
+    render();
+    if(!Object.keys(slots).length) {
+      $('dates').textContent='No dates are available right now. Please check back later.';
+      $('next').disabled=true;
+    }
+  } catch {
+    $('dates').textContent='Dates could not load. Please refresh or email the venue.';
+    $('submit').disabled=true;
+  }
+}
+$('act').onsubmit=async event=>{
+  event.preventDefault();
+  if(!selected || $('submit').disabled)return;
+  const form=event.currentTarget;
+  const day=selected.dataset.date;
+  const [start,end]=slots[day];
+  const fields=Object.fromEntries(new FormData(form));
+  const label=$('choice').textContent;
+  $('error').textContent='';
+  $('submit').disabled=true;
+  document.querySelector('main').inert=true;
+  try{
+    const response=await fetch(api+'/apply',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...fields,token,size:Number(fields.size||1),day,start,end})
+    });
+    const result=await response.json();
+    if(!response.ok){
+      $('error').textContent=result.error;
+      if(response.status===410){
+        token=null;
+        $('error').textContent='Your link expired or was already used. Check your inbox before submitting a new request.';
+      }
+      if(response.status===409){
+        excluded.add([day,start,end].join(','));
+        await loadSlots();
+      }
+      return;
+    }
+    $('summary').textContent=fields.artist+' · '+label;
+    $('receipt').textContent=result.mail==='sent'
+      ? 'We sent a confirmation to '+fields.email+'. Your request is pending approval.'
+      : 'Your request is saved and pending approval. We couldn’t confirm the email. Please don’t submit it again.';
+    token=null;
+    $('returning').hidden=true;
+    form.reset();
+    $('solo').click();
+    $('done').showModal();
+  } catch {
+    $('error').textContent='We could not confirm your request. Please check your connection or contact the venue.';
+  } finally {
+    document.querySelector('main').inert=false;
+    $('submit').disabled=!selected;
+  }
+};
+window.addEventListener('pageshow',event=>{if(event.persisted)loadSlots()});
+document.querySelector('.close').onclick=()=>$('done').close();
+restoreRequest().then(loadSlots);

@@ -1,0 +1,21 @@
+/* The directions and policy links are shared by the venue, drinks and booking pages. */
+footer.venue-end{display:block;background:var(--holiday-dark,#103b30);color:#fff8e6;padding:clamp(34px,5vw,70px) 6% 30px;font:16px/1.55 "DM Sans",system-ui,sans-serif;position:relative;z-index:3}
+.venue-end .end-inner{max-width:1400px;margin:auto}
+.venue-end .end-top,.venue-end .end-bottom{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.venue-end .end-top{align-items:flex-start}
+.venue-end .end-title{font:700 clamp(28px,3vw,42px)/1.1 Georgia,serif;letter-spacing:-.035em;margin-bottom:12px}
+.venue-end address{font-style:normal;font-size:16px;color:#fff8e6}
+.venue-end .end-label{font:700 12px/1.6 system-ui;letter-spacing:.16em;text-transform:uppercase;color:#ffdf94;margin:0 0 8px}
+.venue-end a,.venue-end a:visited{display:inline-block;color:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff77;font:600 14px/1.6 "DM Sans",system-ui;padding:7px 0}
+.venue-end a:hover,.venue-end a:focus-visible{color:#ffdf94;text-decoration-color:currentColor}
+.venue-end .end-links{display:flex;flex-wrap:wrap;column-gap:22px}
+.venue-end .directions{margin-top:12px;gap:10px}
+.venue-end .directions a{border:1px solid #fff8e680;border-radius:6px;padding:10px 15px;text-decoration:none}
+.venue-end .end-bottom{align-items:center;border-top:1px solid #fff8e64d;margin-top:32px;padding-top:17px;font-size:13px;gap:8px;color:#f4efdf}
+.venue-end a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:760px){.venue-end .end-bottom{padding-right:38px}.venue-end .end-bottom .end-links{gap:4px 16px}.venue-end .directions a{padding:10px 12px}}
+#menu.drink-feature{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;color:#211b16}
+.drink-feature img{display:block;width:100%;height:clamp(260px,26vw,410px);object-fit:cover;box-shadow:7px 7px 0 var(--holiday-main,#381a16)}
+.drink-feature p{font-size:18px;line-height:1.6;margin:18px 0 26px}
+.drink-feature .btn{background:#191915;color:white}
+@media(max-width:760px){#menu.drink-feature{grid-template-columns:1fr;gap:32px}.drink-feature img{height:220px}.visit .detail{gap:8px;flex-wrap:wrap}.visit .detail span{overflow-wrap:anywhere}.visit>*{min-width:0}}

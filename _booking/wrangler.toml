@@ -1,0 +1,22 @@
+name = "rr-stage-preview"
+main = "worker.js"
+compatibility_date = "2025-08-01"
+account_id = "a6853bcfa77fea02feaf18bca4219c30"
+workers_dev = true
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rr-stage-preview"
+database_id = "8bd1f669-0fb1-4232-bacf-8c45ebd0719d"
+
+[assets]
+directory = "./public"
+
+[[durable_objects.bindings]]
+name = "INBOX"
+class_name = "Inbox"
+
+[[migrations]]
+tag = "inbox-v1"
+new_sqlite_classes = ["Inbox"]

@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue admin · Rhythm &amp; Rails</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#123d31">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="/icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf6ec;color:#153d32;font:16px/1.5 system-ui,sans-serif}
+header{background:#123d31;color:white;padding:22px 0}
+.wrap{width:min(94%,960px);margin:auto}
+header .wrap,.line,nav,form,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .wrap,.line{justify-content:space-between}
+nav{margin:24px 0 10px;gap:6px}
+h1{font-size:22px;margin:0}h2{font:700 32px Georgia;margin:24px 0 10px}
+button,select,input{font:inherit;border:1px solid #cbc8bd;border-radius:7px;padding:10px;background:#fffdf9;color:inherit;max-width:100%}
+button{cursor:pointer;font-weight:600}
+button:hover,button[aria-pressed=true],button.save{background:#153d32;color:white}
+header button{color:#153d32;background:#f5d17d}
+button:disabled{opacity:.5}
+article,form{padding:18px;border-radius:12px;background:white;border:1px solid #ded8ca;margin-bottom:14px;overflow-wrap:anywhere}
+form{align-items:end;margin-top:18px}
+label,small{display:block;font-size:14px}
+input,select{display:block;margin-top:5px;min-height:46px}
+h3,p{margin:6px 0}
+small{color:#526258}
+.actions{margin-top:12px}
+#message{color:#922719;position:sticky;top:0;background:#faf6ec;font-weight:bold;z-index:2}
+#message:not(:empty){padding:12px 0}
+a{color:#195744}
+.decline{color:#912f21}
+[hidden]{display:none!important}
+@media(max-width:600px){nav button{font-size:14px;padding:9px}form label{flex:1 1 130px;min-width:0}input,select{width:100%}h1{font-size:17px}}
+header{position:sticky;top:0;z-index:3;padding:14px 0}
+header button{font-size:14px;padding:8px 12px}
+header .line{gap:8px}
+#alert{width:100%;display:block;margin-top:10px;font-size:16px;text-align:left}
+dialog{border:none;border-radius:18px;padding:24px;width:min(94vw,450px);color:inherit;background:#faf6ec}
+dialog::backdrop{background:#091e19a8}
+dialog h2{margin:0 0 12px}
+dialog form,#login{display:grid;grid-template-columns:1fr 1fr;border:0;padding:0;background:none;margin-bottom:0}
+dialog form>*{min-width:0}
+dialog input,dialog select,#login input{width:100%}
+#editError,#loginError{grid-column:1/-1;color:#a13222}
+#saved{text-align:center;width:min(92vw,340px);padding:32px}
+#saved .check{display:grid;place-items:center;background:#123d31;color:#f5d17d;font-size:34px;width:60px;height:60px;border-radius:50%;margin:0 auto 14px}
+#saved button,#add{margin:16px 0}
+#saved button{width:100%;margin-bottom:0}
+#gate{width:min(91%,440px);margin:10vh auto;padding:28px;background:white;border-radius:18px;border-top:6px solid #e5b856;box-shadow:0 10px 35px #123d3114}
+#gate img{border-radius:14px}
+#gate h1{font:700 30px Georgia;margin:16px 0}
+#gate p{margin:14px 0}
+#login{grid-template-columns:1fr}
+#pushStatus{font-size:14px}
+#notificationSetup{margin:12px 0}
+#message{position:static}
+#cards article:first-child{margin-top:18px}
+#cards article.fresh{border:2px solid #c99833;background:#fff9e6}
+@media(prefers-reduced-motion:no-preference){dialog[open],#alert:not([hidden]){animation:enter .2s ease-out}@keyframes enter{from{opacity:0;transform:translateY(8px)}}}
+</style>
+<section id="gate">
+<img src="/icon-192.png" alt="" width="64" height="64">
+<h1>Rhythm &amp; Rails</h1>
+<div id="install">
+<strong>Install Venue Admin to sign in</strong>
+<p id="instructions">Open this page in Chrome or Edge and select Install app from the browser menu. On iPhone or iPad, open it in Safari and choose Share → Add to Home Screen.</p>
+<button id="installButton" class="save" hidden>Install Venue Admin</button>
+<p>Launch Rails Admin from your home screen or applications, then sign in and enable booking alerts.</p>
+</div>
+<form id="login" hidden method="post">
+<label>Username<input id="username" autocomplete="username" required></label>
+<label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+<button class="save">Sign in</button><span role="alert" id="loginError"></span>
+</form></section>
+<div id="app" hidden>
+<header><div class="wrap"><h1>Rhythm &amp; Rails · Venue admin</h1><div class="line"><button id="reload">Refresh</button><button id="logout">Sign out</button></div></div>
+<div class="wrap" role="status" aria-live="polite"><button id="alert" hidden></button></div></header>
+<main class="wrap">
+<div id="notificationSetup" class="line"><span id="pushStatus" role="status"></span><button id="enable" hidden>Enable notifications</button><button id="testPush" hidden>Test notification</button></div>
+<nav><button id="requests">Applications</button><button id="shows">Stage dates</button><button id="hours">Open hours</button></nav>
+<p role="status" id="message">Loading…</p>
+<section id="inbox">
+<div class="line"><h2>Applications</h2><select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option></select></div>
+<p>Approving a performer reserves that date. Approvals and declines automatically email the applicant from info@rhythmnrails.com.</p>
+<div id="cards"></div></section>
+<section id="settings" hidden>
+<h2 id="heading"></h2>
+<p id="guide"></p>
+<button id="add" class="save">+ Add availability</button>
+<dialog id="editor" aria-labelledby="editTitle">
+<h2 id="editTitle"></h2>
+<form id="form">
+<label>Repeat<select id="mode"><option value="weekly">Every week</option><option value="date">Specific date</option></select></label>
+<label id="weekday">Weekday<select id="day"></select></label>
+<label id="calendar" hidden>Date<input type="date" id="date" disabled required></label>
+<label>Availability<select id="action"><option value="set">Open</option><option value="closed">Closed</option></select></label>
+<label>Start (CT)<input id="start" type="time" required></label>
+<label>End (CT)<input id="end" type="time" required></label>
+<span role="alert" id="editError"></span>
+<button type="button" id="cancel">Cancel</button><button class="save">Save changes</button>
+</form></dialog>
+<h3>Weekly schedule</h3><div id="regular"></div>
+<h3 id="exceptionTitle"></h3><div id="exceptions"></div>
+</section>
+</main>
+<dialog id="saved" aria-labelledby="savedTitle">
+<div class="check" aria-hidden="true">✓</div><h2 id="savedTitle">Saved</h2><p id="savedDetail"></p>
+<button class="save" id="ok">Done</button></dialog></div>
+<script>
+const $=id=>document.getElementById(id);
+const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+weekdays.forEach((name,i)=>$('day').add(new Option(name,i)));
+const dateLabel=key=>key.length===1?weekdays[key]:new Date(key+'T12:00').toLocaleDateString('en-US',{dateStyle:'full'});
+const clock=t=>new Date('2000-01-01T'+t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+let data,tab='requests',busy=false;
+function element(tag,text,style=''){
+ const el=document.createElement(tag);
+ el.textContent=text;
+ el.className=style;
+ return el;
+}
+function button(label,handler,style){
+ const el=element('button',label,style);
+ el.onclick=handler;
+ return el;
+}
+async function post(path,body){
+ const response=await fetch('/admin/'+path,{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+ });
+ if(response.status===401 && path!=='login')location.reload();
+ const result=await response.json();
+ if(!response.ok)throw Object.assign(new Error(result.error || 'Please try again.'),{status:response.status});
+ return result;
+}
+let latest=null,unread=0,pendingUpdate=false;
+function updateApplications(rows){
+ const newest=rows[0]?.id || 0;
+ if(latest!==null && newest>latest){
+   const fresh=rows.filter(row=>row.id>latest);
+   unread+=fresh.length;
+   $('alert').textContent=unread===1?'New application · '+JSON.parse(rows[0].performer).artist+' →':unread+' new applications →';
+   $('alert').hidden=false;
+   navigator.setAppBadge?.(unread).catch(()=>{});
+ }
+ latest=Math.max(latest||0,newest);
+ data.applications=rows;
+ renderApplications();
+}
+async function load(path,body){
+ if(busy)return;
+ busy=true;
+ $('message').textContent='';
+ $('editError').textContent='';
+ $('form').querySelector('.save').disabled=true;
+ $('cancel').disabled=true;
+ try{
+  if(body){
+   const outcome=await post(path,{...body,revision:data.revision});
+   $('editor').close();
+   $('savedDetail').textContent=path==='rule'?
+      dateLabel(body.key)+' · '+(body.kind==='shows'?'Stage availability':'Opening hours')+' updated.':
+      'Application '+body.status+'. '+(outcome.mail==='sent'?'Email accepted for delivery.':
+      'Email could not be confirmed. Use Retry email on this application.');
+   $('saved').showModal();
+  }
+  const result=await fetch('/admin/data',{cache:'no-store'});
+  if(result.status===401){showLogin();return;}
+  if(!result.ok)throw new Error('Unable to load the schedule. Try Refresh.');
+  data=await result.json();
+  $('gate').hidden=true;
+  $('app').hidden=false;
+  updateApplications(data.applications);
+  render();
+  if(!started)startUpdates();
+ }catch(error){
+  const target=$('editor').open?'editError':$('app').hidden?'loginError':'message';
+  $(target).textContent=error.message;
+  if($('app').hidden)showLogin();
+ }finally{
+  busy=false;
+  $('form').querySelector('.save').disabled=false;
+  $('cancel').disabled=false;
+  if(pendingUpdate)syncInbox();
+ }
+}
+function renderApplications(){
+ const cards=$('cards');
+ cards.replaceChildren();
+ for(const row of data.applications){
+  if($('filter').value && $('filter').value!==row.status)continue;
+  const artist=JSON.parse(row.performer);
+  const card=element('article','');
+  if(unread && row.id>latest-unread)card.classList.add('fresh');
+  const title=element('div','','line');
+  title.append(element('h3',artist.artist),element('strong',row.status.toUpperCase()));
+  card.append(title,element('p',dateLabel(row.day)+' · '+clock(row.start)+' – '+clock(row.end)+' CT'),
+    element('p',[(artist.size===1?'Solo artist':'Band of '+artist.size),artist.genre,'$'+artist.fee.toFixed(2)].filter(Boolean).join(' · ')),
+    element('p',[row.email,artist.phone].filter(Boolean).join(' · ')));
+  if(artist.video)card.append(element('p','Performance link — '+artist.video));
+  if(artist.notes)card.append(element('p',artist.notes));
+  const controls=element('div','','actions');
+  if(row.mail)card.append(element('p',row.mail==='sent'?'Email accepted for delivery':
+    row.mail==='sending'?'Sending email…':'Email unconfirmed · Retry available'));
+  if(row.mail==='failed')controls.append(button('Retry email',()=>{
+    if(confirm('Retry the '+row.status+' email to '+row.email+'?'))load('retry',{id:row.id,status:row.status});
+  },'save'));
+  for(const status of ['approved','declined']){
+   if(status===row.status)continue;
+   const label=status==='approved'?'Approve':'Decline';
+   controls.append(button(label,()=>{
+    if(confirm(label+' '+artist.artist+' for '+dateLabel(row.day)+' and email '+row.email+'?'))load('decision',{id:row.id,status});
+   },status==='approved'?'save':'decline'));
+  }
+  card.append(controls);
+  cards.append(card);
+ }
+ if(!cards.children.length)cards.append(element('p','No applications to show.'));
+}
+function changeAction(){
+ $('start').disabled=$('end').disabled=$('action').value==='closed';
+}
+function fill(){
+ const weekly=$('mode').value==='weekly';
+ $('calendar').hidden=$('date').disabled=weekly;
+ $('weekday').hidden=$('day').disabled=!weekly;
+ const key=weekly?$('day').value:$('date').value;
+ const range=data.config[tab][key];
+ $('action').value=range===null?'closed':'set';
+ $('start').value=range?.[0] || (tab==='shows'?'19:00':'17:00');
+ $('end').value=range?.[1] || '22:00';
+ changeAction();
+}
+function render(){
+ for(const id of ['requests','shows','hours'])$(id).setAttribute('aria-pressed',id===tab);
+ $('inbox').hidden=tab!=='requests';
+ $('settings').hidden=tab==='requests';
+ if(tab==='requests')return renderApplications();
+ const show=tab==='shows';
+ $('add').textContent=show?'+ Add availability':'+ Add special hours';
+ $('heading').textContent=show?'Stage availability':'Venue opening hours';
+ $('guide').textContent=show?'Set one performance per night. A specific date overrides the weekly schedule. Only shows within opening hours appear.':'Set regular hours or override them for a holiday. Closing a date hides performance slots for that day.';
+ $('exceptionTitle').textContent=show?'Specific dates':'Holiday and special hours';
+ $('date').min=data.today;
+ if(!$('date').value)$('date').value=data.today;
+ fill();
+ $('regular').replaceChildren();
+ $('exceptions').replaceChildren();
+ const rules=data.config[tab];
+ const keys=[...'1234560',...Object.keys(rules).filter(k=>k.length>1).sort()];
+ for(const key of keys){
+  const range=rules[key];
+  const line=element('article','','line');
+  line.append(element('strong',dateLabel(key)),element('span',range?range.map(clock).join(' – '):'Closed'));
+  const controls=element('div','','line');
+  controls.append(button('Edit',()=>{
+    $('mode').value=key.length===1?'weekly':'date';
+    $(key.length===1?'day':'date').value=key;
+    openEditor();
+  }));
+  if(key.length>1)controls.append(button('Use weekly hours',()=>load('rule',{kind:tab,key,action:'remove'})));
+  line.append(controls);
+  $(key.length===1?'regular':'exceptions').append(line);
+ }
+ if(keys.length===7)$('exceptions').textContent='No overrides scheduled.';
+}
+for(const id of ['requests','shows','hours'])$(id).onclick=()=>{
+ if(!data || busy)return;
+ tab=id;
+ $('message').textContent='';
+ render();
+};
+for(const id of ['mode','date','day'])$(id).onchange=fill;
+$('action').onchange=changeAction;
+$('filter').onchange=renderApplications;
+$('reload').onclick=()=>load();
+$('form').onsubmit=event=>{
+ event.preventDefault();
+ const key=$('mode').value==='weekly'?$('day').value:$('date').value;
+ load('rule',{kind:tab,key,action:$('action').value,start:$('start').value,end:$('end').value});
+};
+function openEditor(){
+ fill();
+ $('editError').textContent='';
+ $('editTitle').textContent=tab==='shows'?'Stage availability':'Opening hours';
+ $('editor').showModal();
+}
+$('add').onclick=()=>{
+ $('mode').value='date';
+ $('date').value=data.today;
+ openEditor();
+};
+$('cancel').onclick=()=>$('editor').close();
+$('editor').oncancel=event=>{if(busy)event.preventDefault()};
+$('ok').onclick=()=>$('saved').close();
+$('alert').onclick=()=>{
+ unread=0;
+ $('alert').hidden=true;
+ $('filter').value='';
+ tab='requests';
+ render();
+ navigator.clearAppBadge?.().catch(()=>{});
+ window.scrollTo(0,0);
+};
+</script>
+<script src="/app.js"></script>
+</html>

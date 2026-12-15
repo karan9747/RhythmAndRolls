@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book the Stage · Rhythm & Rails</title><link rel="icon" href="/rhythm-rails-logo.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=Oswald:wght@700&display=swap');
+*{box-sizing:border-box}
+:root{--pine:#123d31;--gold:#f5d17d;--red:#9f3028;--line:#d7d0bf;--paper:#faf6ec}
+body{margin:0;background:var(--paper);color:#1e2923;font:16px/1.5 "DM Sans",Arial,sans-serif}
+.wrap{width:min(1120px,88%);margin:auto}
+nav{background:var(--pine);color:white}
+nav .wrap,.brand,.row,.tabs,.month,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav .wrap{height:78px}
+.brand{gap:11px;font:700 23px/1.1 Oswald}
+.brand small{display:block;color:var(--gold);font:700 10px "DM Sans";letter-spacing:3px;margin-top:4px}
+img{border-radius:9px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+button{background:none;border:0;padding:0;font-weight:700}
+a{color:inherit;text-decoration:none;font-size:14px;font-weight:bold}
+.hero{background:linear-gradient(90deg,#121714 8%,rgba(18,23,20,.97) 29%,rgba(18,23,20,.56) 51%,transparent 74%),url(band.jpg) right 39% / 66% auto no-repeat,#121714;color:white}
+.hero .wrap{padding:50px 0 54px}
+.eyebrow,.cap{font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase}
+.eyebrow{display:flex;align-items:center;gap:13px;color:var(--gold)}
+.eyebrow:before{content:'';width:38px;height:2px;background:currentColor}
+h1,h2,h3{font:700 32px/1.15 Oswald;text-transform:uppercase;margin:0;color:var(--pine)}
+h1{font-size:clamp(58px,6.4vw,96px);color:white;letter-spacing:-.035em;margin:10px 0 16px}
+em{color:var(--gold);font-style:normal}
+p{margin:0}
+.hero p{font-size:17px;max-width:450px;color:#f0ede6}
+main.wrap{display:grid;grid-template-columns:43% 1fr;gap:6%;padding:44px 0}
+h2{font-size:30px;display:flex;align-items:center;gap:15px}
+h2 span{flex-shrink:0;font:700 15px "DM Sans";display:grid;place-items:center;background:var(--gold);border-radius:50%;width:34px;height:34px}
+.month{margin:25px 0 14px}
+.month strong{font-size:19px}
+.month button{width:37px;height:37px;border-radius:50%;border:1px solid #bab9aa;font:24px Arial}
+button:disabled{opacity:.35;cursor:default}
+#dates{max-height:375px;overflow:auto;display:grid;gap:10px}
+.slot{display:flex;align-items:center;text-align:left;border:1px solid var(--line);background:#fffdf8;border-radius:10px;padding:15px 18px;gap:19px;transition:background .22s,color .22s}
+.slot[aria-pressed=true],.tabs button[aria-pressed=true],.primary{background:var(--pine);color:white;border-color:var(--pine)}
+.slot b{font:700 29px/1 Oswald;display:block}
+.slot .date{min-width:58px;border-right:1px dashed #aaab99}
+.slot small{font-size:11px;letter-spacing:1.2px}
+.slot[aria-pressed=true] .date{color:var(--gold)}
+.slot .radio{margin-left:auto;width:21px;height:21px;border-radius:50%;border:1px solid #aaa}
+.slot[aria-pressed=true] .radio{background:var(--gold);box-shadow:inset 0 0 0 4px var(--pine);border:2px solid var(--gold)}
+.slot .time{font-size:14px;font-weight:400;display:block;margin-top:3px}
+.hint,small{color:#60685f;font-size:14px}
+.slot small{color:inherit}
+.hint{margin:13px 0}
+details{border-block:1px solid var(--line);margin-top:25px;padding:17px 0}
+summary{font-weight:bold;color:var(--pine)}
+details p{font-size:15px;margin-top:12px}
+form{display:grid;gap:18px;margin-top:25px}
+label,legend{font-weight:700;font-size:14px;display:block}
+input,select,textarea,.tabs button{width:100%;padding:12px 14px;background:#fffdf8;border:1px solid #cfcabf;border-radius:7px;margin-top:7px;min-width:0;font:400 16px "DM Sans"}
+input,select,.tabs button{height:48px}
+textarea{resize:vertical}
+.tabs{gap:9px}
+.tabs button{font-weight:bold;transition:.2s}
+.row>*{flex:1;min-width:0}
+.row{align-items:start}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0}
+.primary{border-radius:7px;padding:15px 20px;display:flex;justify-content:space-between;align-items:center}
+.primary:hover{background:#205646}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:14px}
+dialog{border:0;border-radius:15px;width:min(470px,94vw);background:var(--paper);color:inherit;padding:28px}
+dialog::backdrop{background:#0c201bc4}
+dialog p{margin-top:15px}
+.close{font:28px Arial}
+[hidden]{display:none!important}
+@media(max-width:800px){
+main.wrap{display:block;padding:28px 0}
+section+section{margin-top:34px}
+.hero{background-size:cover,cover;background-position:center,center 40%;background-image:linear-gradient(90deg,#0e1714e8,#10181357),url(band.jpg)}
+.hero .wrap{padding:46px 0 32px}
+.hero p{font-size:15px;max-width:330px}
+.brand{font-size:18px;gap:7px}.brand small{font-size:8px;letter-spacing:2px}
+.brand img{width:38px;height:38px}nav .wrap{height:66px}
+h1{font-size:11.2vw}h2{font-size:25px}.slot{gap:12px;padding:13px}.slot .time{font-size:13px}
+nav a{font-size:12px}.row.contact{display:grid;grid-template-columns:1fr}
+footer{align-items:start;flex-wrap:wrap}
+}
+</style>
+<link rel="stylesheet" href="genres.css">
+<link rel="stylesheet" href="/venue.css">
+<nav><div class="wrap"><div class="brand"><img src="../rhythm-rails-logo.png" width="47" height="47" alt=""><div>RHYTHM &amp; RAILS<small>BAR • LIVE MUSIC</small></div></div><a href="/holiday.html">← &nbsp; Back to home</a></div></nav>
+<header class="hero"><div class="wrap"><div class="eyebrow">Old Town Helena, Alabama</div><h1>Book the <em>stage.</em></h1><p>We welcome solo and band performances. Pick a night and tell us what you’d bring to Rhythm &amp; Rails.</p></div></header>
+<main class="wrap">
+<section><h2><span>1</span>Choose a date</h2>
+<p class="hint" id="returning" role="status" hidden>Choose another opening. Your previous slot and booked shows are excluded.</p>
+<div class="month"><strong id="month"></strong><div class="tabs"><button id="prev" disabled aria-label="Previous month">‹</button><button id="next" disabled aria-label="Next month">›</button></div></div>
+<div id="dates">Loading dates…</div><p class="hint">All times are Central. Each slot covers the full show, including breaks.</p>
+<details><summary>Performer checklist</summary><p>Include a live recording if you have one. List your instruments, vocal mics, monitor needs and any gear you’ll bring.</p><p>Confirm load-in, soundcheck, equipment and payment with the venue before announcing a show.</p></details>
+</section>
+<section><h2><span>2</span>Tell us about your performance</h2>
+<form id="act" method="post">
+<label>Artist or band name<input required placeholder="Your stage name" name="artist" maxlength="120"></label>
+<fieldset><legend>Performance type</legend><div class="tabs"><button type="button" id="solo" aria-pressed="true">Solo artist</button><button type="button" id="band" aria-pressed="false">Band / group</button></div></fieldset>
+<label id="size" hidden>Number of performers<input name="size" type="number" max="999" min="2" value="2" required disabled></label>
+<fieldset><legend><span class="genre-title">Genres <small>Select all that apply</small><span id="meter" aria-hidden="true"></span></span></legend>
+<input type="hidden" name="genre" value="">
+<div id="genres"></div>
+<label hidden>Other genres<input id="customGenre" disabled maxlength="120" placeholder="e.g. Gospel, swing"></label>
+</fieldset>
+<label>Fee per show ($)<input required type="number" min="0" step="0.01" name="fee" max="99999999.99" placeholder="USD"></label>
+<div class="row contact"><label>Email address<input name="email" maxlength="254" type="email" required autocomplete="email" placeholder="you@example.com"></label><label>Phone <small>(optional)</small><input name="phone" maxlength="48" type="tel" autocomplete="tel" placeholder="(205) 555-0123"></label></div>
+<label>Live performance link <small>(optional)</small><input name="video" maxlength="1000" type="url" placeholder="https://"></label>
+<label>Stage and sound needs <small>(optional)</small><textarea name="notes" maxlength="2500" rows="3" placeholder="Gear, inputs, setup time or a link to your stage plot"></textarea></label>
+<p role="alert" id="error" style="color:#992920"></p><strong id="choice" aria-live="polite"></strong>
+<button class="primary" id="submit" disabled>Submit booking request <span>↗</span></button>
+<small>We’ll email you about your request. A booking requires venue approval. See our <a href="/privacy/"><u>Privacy Policy</u></a> and <a href="/terms/"><u>Terms &amp; Conditions</u></a>.</small>
+</form></section></main>
+<footer class="venue-end">
+<div class="end-inner">
+<div class="end-top">
+<div><div class="end-title">Rhythm &amp; Rails</div>
+<address>4161 Helena Rd, Helena, AL 35080</address>
+<div class="end-links directions"><a href="https://maps.apple.com/?q=4161%20Helena%20Rd%2C%20Helena%2C%20AL%2035080" target="_blank" rel="noopener noreferrer">Apple Maps ↗</a>
+<a href="https://www.google.com/maps/search/?api=1&amp;query=4161%20Helena%20Rd%2C%20Helena%2C%20AL%2035080" target="_blank" rel="noopener noreferrer">Google Maps ↗</a></div></div>
+<div><div class="end-label">Old Town Helena</div>
+<div class="end-links"><a href="/holiday.html">Venue home</a><a href="/menu/">Drinks</a><a href="/stage/">Book the stage</a><a href="/holiday.html#visit">Hours</a></div>
+<a href="mailto:info@rhythmnrails.com">info@rhythmnrails.com</a></div>
+</div>
+<div class="end-bottom"><span>© 2026 Rhythm &amp; Rails</span><div class="end-links"><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div></div>
+</div></footer>
+<dialog id="done"><div class="row"><h3>Request received</h3><button class="close" aria-label="Close">×</button></div><p id="summary"></p><p id="receipt"></p><p>Please wait for approval before announcing your show.</p></dialog>
+<script type="module" src="booking.js?v=shared1"></script>
+</html>
