@@ -8,7 +8,7 @@ self.addEventListener('push', event => {
     if(!test)for (const client of windows) client.postMessage('application');
     await self.registration.showNotification(test?'Rails Admin · Test notification':'New stage application', {
       body:test?'Booking alerts are working on this device.':'Open Rhythm & Rails to review the request.',
-      icon:'/icon-192.png',
+      icon:'/icon-192.png?v=rrhelena1',
       tag:'application-' + (event.data?.text() || Date.now())
     });
   })());

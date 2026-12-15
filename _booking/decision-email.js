@@ -3,7 +3,7 @@ import {parseGenres,gradient} from '../stage/palettes.js';
 export const sender = 'info@rhythmnrails.com';
 const venue = 'Rhythm & Rails';
 const address = '4161 Helena Rd, Helena, AL 35080';
-const logo = 'https://rhythmnrails.com/rhythm-rails-logo.png';
+const logo = 'https://rhythmnrails.com/rhythm-rails-logo.png?v=rrhelena1';
 
 function escapeHtml(value) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -78,7 +78,7 @@ export function decisionEmail(row, status, token) {
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:22px 10px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fffdf7;text-align:left">
 <tr><td bgcolor="${theme.ink}" style="background-color:${theme.ink};${theme.blend}padding:24px 32px">
-<table role="presentation" cellspacing="0" cellpadding="0"><tr><td><img width="52" height="52" style="display:block;border-radius:9px" alt="R" src="${logo}"></td>
+<table role="presentation" cellspacing="0" cellpadding="0"><tr><td><img width="52" height="52" style="display:block;border-radius:50%" alt="R&amp;R" src="${logo}"></td>
 <td style="padding-left:14px;color:#fff"><strong class="brand" style="font:700 24px Georgia,serif">Rhythm &amp; Rails</strong><br>
 <span style="color:${theme.accent};font:bold 10px Arial;letter-spacing:2px">OLD TOWN HELENA</span></td></tr></table></td></tr>
 <tr><td><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed"><tr>${theme.stripes}</tr></table></td></tr>

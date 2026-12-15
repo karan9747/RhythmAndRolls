@@ -4,10 +4,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Venue admin · Rhythm &amp; Rails</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png?v=rrhelena1">
 <meta name="theme-color" content="#123d31">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="/icon-192.png?v=rrhelena1">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#faf6ec;color:#153d32;font:16px/1.5 system-ui,sans-serif}
@@ -51,7 +51,7 @@ dialog input,dialog select,#login input{width:100%}
 #saved button,#add{margin:16px 0}
 #saved button{width:100%;margin-bottom:0}
 #gate{width:min(91%,440px);margin:10vh auto;padding:28px;background:white;border-radius:18px;border-top:6px solid #e5b856;box-shadow:0 10px 35px #123d3114}
-#gate img{border-radius:14px}
+#gate img,header img{border-radius:50%}header h1{display:flex;align-items:center;gap:10px}
 #gate h1{font:700 30px Georgia;margin:16px 0}
 #gate p{margin:14px 0}
 #login{grid-template-columns:1fr}
@@ -63,7 +63,7 @@ dialog input,dialog select,#login input{width:100%}
 @media(prefers-reduced-motion:no-preference){dialog[open],#alert:not([hidden]){animation:enter .2s ease-out}@keyframes enter{from{opacity:0;transform:translateY(8px)}}}
 </style>
 <section id="gate">
-<img src="/icon-192.png" alt="" width="64" height="64">
+<img src="/icon-192.png?v=rrhelena1" alt="" width="64" height="64">
 <h1>Rhythm &amp; Rails</h1>
 <div id="install">
 <strong>Install Venue Admin to sign in</strong>
@@ -77,7 +77,7 @@ dialog input,dialog select,#login input{width:100%}
 <button class="save">Sign in</button><span role="alert" id="loginError"></span>
 </form></section>
 <div id="app" hidden>
-<header><div class="wrap"><h1>Rhythm &amp; Rails · Venue admin</h1><div class="line"><button id="reload">Refresh</button><button id="logout">Sign out</button></div></div>
+<header><div class="wrap"><h1><img src="/icon-192.png?v=rrhelena1" width="36" height="36" alt="">Rhythm &amp; Rails · Venue admin</h1><div class="line"><button id="reload">Refresh</button><button id="logout">Sign out</button></div></div>
 <div class="wrap" role="status" aria-live="polite"><button id="alert" hidden></button></div></header>
 <main class="wrap">
 <div id="notificationSetup" class="line"><span id="pushStatus" role="status"></span><button id="enable" hidden>Enable notifications</button><button id="testPush" hidden>Test notification</button></div>
