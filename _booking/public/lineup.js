@@ -219,6 +219,11 @@ const style=`
 }
 .genres{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88%}
 .name{overflow-wrap:anywhere}
+.swipe{touch-action:pan-y pinch-zoom;user-select:none;cursor:grab}
+.swipe:active{cursor:grabbing}
+.moving,.moving .words{animation:none}
+.outgoing{position:absolute;inset:0;pointer-events:none}
+.browse .pause{font-size:15px}
 .browse{display:flex;gap:16px;align-items:center;justify-content:center;background:#102e28;color:#fff;padding:6px;font-size:14px}
 .browse button{cursor:pointer;color:#f5d17d;background:none;border:1px solid #ffffff55;border-radius:50%;width:40px;height:40px;font-size:20px}
 `;
@@ -245,6 +250,8 @@ function mount(host){
  const observer=new ResizeObserver(fit);
  observer.observe(banner);
  document.fonts.addEventListener('loadingdone',fit);
+ // Both posters are visible mid-slide, so their SVG gradient IDs must differ.
+ let sequence=0;
  return function draw(show){
   if(!show){banner.replaceChildren();return}
   const {day,start,end,genre,artist,design,color}=show;
@@ -252,7 +259,7 @@ function mount(host){
   const [a,b,c,d]=p;
   // Only internal artwork and palette constants are markup. Applicant values stay text.
   banner.innerHTML=`<div class="bill" style="--a:${a};--b:${b};--c:${c};--d:${d}">
-    <div class="art">${art(design,p,'stage')}</div>
+    <div class="art">${art(design,p,'stage'+(++sequence))}</div>
     <div class="words"><div class="over">Live at Rhythm &amp; Rails</div>
     <div class="name"></div><div class="genres"></div>
     <div class="timing"><span></span><em>✦</em><span></span></div>
@@ -267,26 +274,75 @@ function mount(host){
 }
 function homepage(host){
  const draw=mount(host);
+ const banner=host.shadowRoot.querySelector('.banner');
  const nav=document.createElement('div');
  nav.className='browse';
- nav.innerHTML='<button aria-label="Previous performance">←</button><span></span><button aria-label="Next performance">→</button>';
- let list=[],index=0;
- function select(i){
+ nav.innerHTML='<button aria-label="Previous performance">←</button><span></span><button aria-label="Next performance">→</button><button class="pause"></button>';
+ const [previous,next,pause]=nav.querySelectorAll('button');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let list=[],index=0,timer,gesture,paused=reduced.matches;
+ function schedule(){
+   clearTimeout(timer);
+   const auto=list.length>1 && !paused;
+   banner.setAttribute('aria-live',auto?'off':'polite');
+   pause.textContent=paused?'▶':'Ⅱ';
+   pause.setAttribute('aria-label',paused?'Play announcements':'Pause announcements');
+   if(auto && !document.hidden && !gesture)timer=setTimeout(()=>move(1),6000);
+ }
+ function select(i,direction=0){
+   const outgoing=direction && !reduced.matches && banner.firstElementChild;
    index=list.length?(i+list.length)%list.length:0;
    draw(list[index]);
    nav.querySelector('span').textContent='Live music · '+(index+1)+' of '+list.length;
+   if(outgoing){
+     const incoming=banner.firstElementChild;
+     incoming.classList.add('moving');
+     outgoing.classList.add('moving','outgoing');
+     outgoing.setAttribute('aria-hidden','true');
+     banner.append(outgoing);
+     const options={duration:480,easing:'cubic-bezier(.22,.72,.24,1)',fill:'both'};
+     const shift=n=>'translateX('+n*100+'%)';
+     incoming.animate([{transform:shift(direction)},{transform:shift(0)}],options);
+     const leaving=outgoing.animate([{transform:shift(0)},{transform:shift(-direction)}],options);
+     leaving.onfinish=()=>outgoing.remove();
+   }
+   schedule();
  }
- nav.firstChild.onclick=()=>select(index-1);
- nav.lastChild.onclick=()=>select(index+1);
+ function move(direction){
+   if(list.length>1)select(index+direction,direction);
+ }
+ previous.onclick=()=>move(-1);
+ next.onclick=()=>move(1);
+ pause.onclick=()=>{paused=!paused;schedule()};
+ reduced.addEventListener('change',()=>{paused=reduced.matches;schedule()});
+ document.addEventListener('visibilitychange',()=>{gesture=null;schedule()});
+ banner.onpointerdown=e=>{
+   if(list.length<2 || e.button!==0 || !e.isPrimary)return;
+   gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+   banner.setPointerCapture(e.pointerId);
+   clearTimeout(timer);
+ };
+ banner.onpointerup=e=>{
+   if(gesture?.id!==e.pointerId)return;
+   const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+   gesture=null;
+   if(Math.abs(dx)>=40 && Math.abs(dx)>Math.abs(dy)*1.3)move(dx<0?1:-1);
+   else schedule();
+ };
+ banner.onlostpointercapture=banner.onpointercancel=e=>{
+   if(gesture?.id===e.pointerId){gesture=null;schedule()}
+ };
  return shows=>{
    if(JSON.stringify(shows)===JSON.stringify(list))return;
-   const previous=list[index];
+   const current=list[index];
    const sameFirst=JSON.stringify(list[0])===JSON.stringify(shows[0]);
    list=shows;
+   gesture=null;
+   banner.classList.toggle('swipe',list.length>1);
    if(list.length>1)host.shadowRoot.append(nav);
    else nav.remove();
-   select(sameFirst?Math.max(0,list.findIndex(s=>s.day===previous?.day)):0);
    host.hidden=!list.length;
+   select(sameFirst?Math.max(0,list.findIndex(s=>s.day===current?.day)):0);
  };
 }
 window.venuePosters={designs,colors,art,palette,mount,homepage};
