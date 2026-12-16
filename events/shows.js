@@ -132,18 +132,22 @@ import {watchSchedule} from '/hours.js?v=lineup1';
  document.fonts.ready.then(()=>fit(current));
  window.addEventListener('resize',()=>fit(current));
 
+const intermission=$('between');
+let initialized=false;
 function render(next){
  const previous=shows[active];
  shows=next;
  document.body.classList.toggle('single',shows.length<2);
  $('browse').disabled=!shows.length;
- $('empty').hidden=!!shows.length;
+ document.body.classList.toggle('between',!shows.length);
  buildList();
  if(!shows.length){
   list.close();
-  $('message').textContent='No shows announced yet';
-  $('announce').textContent=$('upnext').textContent='';
-  deck.replaceChildren();
+  $('upnext').textContent='';
+  $('announce').textContent='Between sets. New shows will appear here automatically.';
+  document.body.style.removeProperty('--night');
+  document.body.style.removeProperty('--accent');
+  if(!intermission.isConnected)deck.replaceChildren(intermission);
   active=0;
   current=drag=null;
   deck.classList.remove('drag');
@@ -180,9 +184,10 @@ async function refresh(){
    });
   }
   if(next.length)({art,palette}=window.venuePosters);
-  if(!current || JSON.stringify(next)!==JSON.stringify(shows))render(next);
+  if(!initialized || JSON.stringify(next)!==JSON.stringify(shows))render(next);
+  initialized=true;
  }catch(error){
-  if(!current)$('message').textContent='Reconnecting to the lineup…';
+  if(!initialized)$('announce').textContent='Reconnecting to the lineup…';
   console.warn('Lineup update failed',error);
  }
 }

@@ -3,16 +3,23 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Live music · Rhythm &amp; Rails</title>
 <link rel="icon" href="../rhythm-rails-logo.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&amp;display=swap"><link rel="stylesheet" href="shows.css">
-<script type="module" src="shows.js"></script>
-<body class="single">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&amp;display=swap"><link rel="stylesheet" href="shows.css?v=between1">
+<script type="module" src="shows.js?v=between1"></script>
+<body class="single between">
 <header>
 <a href="/holiday.html" class="home" aria-label="Back to Rhythm and Rails homepage"><img src="../rhythm-rails-logo.png" alt="">Rhythm &amp; Rails</a>
 <div class="heading">Upcoming events</div>
 <button id="browse" disabled aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 5H21M3 12H21M3 19H21"/></svg>Lineup</button>
+<a class="back" href="/holiday.html">← Home</a>
 </header>
-<main id="deck" aria-label="Upcoming performances" aria-roledescription="carousel"></main>
-<section id="empty" role="status"><img src="../rhythm-rails-logo.png" alt=""><h1 id="message">Loading shows…</h1><p>New announcements appear here automatically.</p><a href="/holiday.html">← Back to Rhythm &amp; Rails</a></section>
+<main id="deck" aria-label="Upcoming performances" aria-roledescription="carousel">
+<article id="between" class="card"><div class="poster">
+<div class="record" aria-hidden="true"><div class="vinyl"></div><i>✦</i><i>✦</i><i>✦</i></div>
+<div class="copy"><div class="label"><span class="eq" aria-hidden="true"><i style="height:5px;animation-delay:-0.00s"></i><i style="height:13px;animation-delay:-0.31s"></i><i style="height:22px;animation-delay:-0.62s"></i><i style="height:10px;animation-delay:-0.93s"></i><i style="height:19px;animation-delay:-1.24s"></i><i style="height:26px;animation-delay:-1.55s"></i><i style="height:10px;animation-delay:-1.86s"></i><i style="height:17px;animation-delay:-2.17s"></i><i style="height:7px;animation-delay:-2.48s"></i></span>Live at Rhythm &amp; Rails</div>
+<h1><span class="first">Between</span> <span class="last">Sets</span></h1>
+<p>We’re lining up the next round of live music. New shows will pop up right here as soon as we announce them.</p></div></div>
+<div class="info"><div><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>Old Town Helena</div><a href="/menu/">Explore drinks ↗</a></div></article>
+</main>
 <footer>
 <button id="prev" aria-label="Previous show"><svg viewBox="0 0 24 24"><path d="M20 12H4m7 -7-7 7 7 7"/></svg></button>
 <div id="progress"></div>
