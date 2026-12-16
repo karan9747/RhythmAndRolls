@@ -106,6 +106,9 @@ dialog input,dialog select,#login input{width:100%}
 #olderLink{display:block;margin:16px auto;width:fit-content;border:1px solid #cbc8bd;border-radius:9px;background:white}
 #listTools input{flex:1 1 225px}#rowCount{margin:12px 0}
 .cardTitle{justify-content:space-between}.cardTitle .actions{margin:0;min-width:0}
+.artistContact{display:flex;flex-wrap:wrap;gap:0 18px}
+.artistContact a{display:inline-flex;align-items:center;min-height:44px;min-width:0;overflow-wrap:anywhere;color:#145747;font-weight:650;text-underline-offset:3px}
+.artistContact a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #cards details{margin:12px 0;font-size:14px}#cards summary{font-weight:650;cursor:pointer}
 .badge{font-size:11px;letter-spacing:.06em;padding:4px 9px;border-radius:6px;background:#fff0ca;color:#805508}
 .badge.approved{background:#e3f3e8;color:#1c6545}.badge.declined{background:#fbe9e6;color:#963826}
@@ -278,6 +281,24 @@ function element(tag,text,style=''){
  el.textContent=text;
  el.className=style;
  return el;
+}
+function artistContact(email,phone){
+ const contact=element('span','','artistContact');
+ function link(value,href,action){
+  const anchor=element('a',value);
+  anchor.href=href;
+  anchor.setAttribute('aria-label',action+' '+value);
+  contact.append(anchor);
+ }
+ if(email)link(email,'mailto:'+encodeURIComponent(email).replace('%40','@').replaceAll('%2B','+'),'Email');
+ const number=String(phone||'').trim();
+ if(number){
+  // Preserve display formatting and keep legacy free-text entries out of the dialer.
+  const dial=number.replace(/[\s.()-]/g,'');
+  if(/^\+?\d{7,15}$/.test(dial))link(number,'tel:'+dial,'Call');
+  else contact.append(element('span',number));
+ }
+ return contact;
 }
 function button(label,handler,style){
  const el=element('button',label,style);
@@ -533,7 +554,7 @@ function renderApplications(){
   const details=element('details','');
   details.dataset.id=String(row.id);
   details.open=expanded.has(details.dataset.id);
-  details.append(element('summary','Application details'),element('p',[row.email,artist.phone].filter(Boolean).join(' · ')));
+  details.append(element('summary','Application details'),artistContact(row.email,artist.phone));
   if(artist.video)details.append(element('p','Performance link — '+artist.video));
   if(artist.notes)details.append(element('p',artist.notes));
   details.querySelector('summary').addEventListener('click',()=>{if(!details.open)reportView('details',row.id)});
@@ -576,7 +597,7 @@ function offerTime(row,artist){
  reportView('offer',row.id);
  const select=$('offerSlot');
  select.replaceChildren();
- $('artistInfo').textContent=artist.artist+' · '+row.email;
+ $('artistInfo').replaceChildren(artist.artist,artistContact(row.email,artist.phone));
  for(const [day,[start,end]] of Object.entries(data.slots)){
   if(data.applications.some(a=>a.day===day && (a.status==='approved' || (a.email.toLowerCase()===row.email.toLowerCase() && a.start===start && a.end===end))))continue;
   select.add(new Option(dateLabel(day)+' · '+clock(start)+' – '+clock(end),day));
