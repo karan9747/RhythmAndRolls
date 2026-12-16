@@ -262,11 +262,13 @@ dialog input,dialog select,#login input{width:100%}
 <span role="alert" id="editError"></span>
 <button type="button" id="cancel">Cancel</button><button class="save">Save changes</button>
 </form></dialog>
+<!-- Temporarily disabled: single-performance removal shortcut.
 <article id="oneShow" hidden>
 <h3>Remove one performance</h3>
 <p>Choose an upcoming opening. Other weeks and venue opening hours stay the same.</p>
 <div class="actions"><select id="upcoming" aria-label="Upcoming stage dates"></select><button class="decline" id="removeShow">Delete date</button></div>
 </article>
+-->
 <h3>Weekly schedule</h3><div id="regular"></div>
 <h3 id="exceptionTitle"></h3><div id="exceptions"></div>
 </section>
@@ -882,7 +884,7 @@ function confirmRemoval(key,action){
 }
 $('keepDate').onclick=()=>{if(!busy)$('deletion').close()};
 $('deletion').oncancel=event=>{if(busy)event.preventDefault()};
-$('removeShow').onclick=()=>confirmRemoval($('upcoming').value,'cancel');
+// $('removeShow').onclick=()=>confirmRemoval($('upcoming').value,'cancel');
 function render(){
  for(const id of tabs)$(id).setAttribute('aria-pressed',id===tab);
  $('inbox').hidden=tab!=='requests';
@@ -891,6 +893,7 @@ function render(){
  if(tab==='visitors')return refreshVisitors();
  if(tab==='requests')return renderApplications();
  const show=tab==='shows';
+ /* Temporarily disabled with the oneShow panel.
  $('oneShow').hidden=!show;
  if(show){
   const list=$('upcoming');
@@ -901,6 +904,7 @@ function render(){
   $('removeShow').disabled=!list.length;
   if(!list.length)list.add(new Option('No upcoming openings',''));
  }
+ */
  $('add').textContent=show?'+ Add availability':'+ Add special hours';
  $('heading').textContent=show?'Stage availability':'Venue opening hours';
  $('guide').textContent=show?'Set one performance per night. A specific date overrides the weekly schedule. Only shows within opening hours appear.':'Set regular hours or override them for a holiday. Closing a date hides performance slots for that day.';
