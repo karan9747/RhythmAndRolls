@@ -7,8 +7,8 @@ export async function purge(db){
  await db.prepare('DELETE FROM application_bin WHERE deleted<=unixepoch()-?').bind(lifetime).run();
 }
 
-export async function archive(db,id,revision){
- const result=await db.prepare(`INSERT INTO application_bin
+export async function archive(db,id,revision,log){
+ const [result]=await db.batch([db.prepare(`INSERT INTO application_bin
   (id,day,start,end,email,performer,status,submitted,delivery_key,state,attempted,provider_id)
   SELECT a.id,a.day,a.start,a.end,a.email,a.performer,a.status,a.submitted,
    coalesce(m.delivery_key,r.delivery_key),coalesce(m.state,r.state),
@@ -18,11 +18,11 @@ export async function archive(db,id,revision){
   LEFT JOIN receipt_mail r ON r.application_id=a.id AND a.status='pending'
   WHERE a.id=? AND EXISTS(SELECT 1 FROM settings WHERE revision=?)
   AND NOT (coalesce(m.state,r.state,'')='sending' AND coalesce(m.attempted,r.attempted,0)>=unixepoch()-90)`)
-  .bind(id,revision).run();
+  .bind(id,revision),log]);
  return result.meta.changes>0;
 }
 
-export async function restore(db,row,revision){
+export async function restore(db,row,revision,log){
  // No other request can interleave with this batch. A uniqueness conflict leaves the bin intact.
  const shared=' FROM application_bin b JOIN applications a ON a.id=b.id WHERE b.id=?';
  const [result]=await db.batch([
@@ -31,6 +31,7 @@ export async function restore(db,row,revision){
     WHERE id=? AND deleted>unixepoch()-? AND EXISTS(SELECT 1 FROM settings WHERE revision=?)`)
     .bind(row.id,lifetime,revision),
   db.prepare('UPDATE settings SET revision=revision+1 WHERE id=1 AND changes()=1'),
+  log,
   // Replace the automatic receipt reservation with the original delivery status.
   db.prepare(`DELETE FROM receipt_mail WHERE application_id=? AND EXISTS
     (SELECT 1 FROM application_bin WHERE id=?)`).bind(row.id,row.id),

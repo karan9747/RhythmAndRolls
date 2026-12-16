@@ -114,6 +114,17 @@ dialog input,dialog select,#login input{width:100%}
 #listToast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#123d31;color:white;padding:14px 20px;border-radius:12px;z-index:8}
 #listToast button{color:#f5d17d;background:none;border:none;margin-left:12px}
 @media(max-width:450px){#inboxNav{gap:8px}#inboxNav a{font-size:13px;padding:12px 1px}.cardTitle .actions{gap:5px}}
+#activity{width:min(94vw,690px);max-height:85vh;overscroll-behavior:contain;padding-top:0}
+#activity>.line{position:sticky;top:0;background:#faf6ec;padding:18px 0 12px}
+#logTitle{margin:0;font-size:26px}
+#activity select{margin:0;flex:1;width:auto}
+#logItems{list-style:none;padding:0}
+#logItems li{border-left:4px solid #d6ad51;border-radius:8px;background:white;padding:14px 16px;margin:10px 0;overflow-wrap:anywhere}
+#logItems li .line{gap:4px;font-size:14px}
+#logItems li p{font-weight:650}
+#logItems li>span{font-size:14px}
+#moreLog{width:100%}
+@media(max-width:480px){#activity{padding:0 14px 16px}#activity .actions{gap:6px}#activity .actions>*{padding:8px;font-size:14px}}
 </style>
 <section id="gate">
 <img src="/icon-192.png?v=rrhelena1" alt="" width="64" height="64">
@@ -130,8 +141,17 @@ dialog input,dialog select,#login input{width:100%}
 <button class="save">Sign in</button><span role="alert" id="loginError"></span>
 </form></section>
 <div id="app" hidden>
-<header><div class="wrap"><h1><img src="/icon-192.png?v=rrhelena1" width="36" height="36" alt="">Rhythm &amp; Rails · Venue admin</h1><div class="line"><button id="reload">Refresh</button><button id="logout">Sign out</button></div></div>
+<header><div class="wrap"><h1><img src="/icon-192.png?v=rrhelena1" width="36" height="36" alt="">Rhythm &amp; Rails · Venue admin</h1><div class="line"><button id="reload">Refresh</button><button id="logButton" aria-haspopup="dialog">Log</button><button id="logout">Sign out</button></div></div>
 <div class="wrap" role="status" aria-live="polite"><button id="alert" hidden></button></div></header>
+<dialog id="activity" aria-labelledby="logTitle">
+<div class="line"><h2 id="logTitle">Activity log</h2><button id="closeLog">Close</button></div>
+<small>Central Time · Shared login sessions are labeled by device and session ID.</small>
+<div class="actions"><select id="logCategory" aria-label="Filter activity">
+<option value="">All activity</option><option>Applications</option><option>Schedule</option><option>Account</option><option>Dashboard</option>
+</select><button id="refreshLog">Refresh log</button></div>
+<p id="logStatus" role="status"></p>
+<ol id="logItems"></ol><button id="moreLog" hidden>Show older activity</button>
+</dialog>
 <main class="wrap">
 <div id="notificationSetup" class="line"><span id="pushStatus" role="status"></span><button id="enable" hidden>Enable notifications</button><button id="testPush" hidden>Test notification</button></div>
 <nav><button id="requests">Applications</button><button id="shows">Stage dates</button><button id="hours">Open hours</button><button id="visitors">Daily visitors</button></nav>
@@ -339,6 +359,66 @@ async function load(path,body){
   if(pendingUpdate)syncInbox();
  }
 }
+const auditTime=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'medium',timeZone:'America/Chicago'});
+let logVersion=0,logCursor=null;
+async function loadLog(more=false,open=false){
+ const version=++logVersion;
+ const list=$('logItems');
+ $('moreLog').hidden=true;
+ $('logStatus').textContent='Loading activity…';
+ if(!more){
+  logCursor=null;
+  list.replaceChildren();
+ }
+ try{
+  const page=await post('log',{category:$('logCategory').value,before:logCursor,open});
+  if(version!==logVersion)return;
+  for(const item of page.entries){
+   const li=element('li','');
+   const heading=element('div','','line');
+   heading.append(element('strong',item.category),element('small',auditTime.format(item.occurred*1000)+' CT'));
+   li.append(heading,element('p',item.action));
+   if(item.application_id)li.append(element('span','Request #'+item.application_id+(item.artist?' · '+item.artist:'')));
+   li.append(element('small',item.actor));
+   list.append(li);
+   logCursor=item.id;
+  }
+  $('logStatus').textContent=list.children.length?'':'No activity in this category yet.';
+  $('moreLog').hidden=!page.more;
+ }catch{
+  if(version!==logVersion)return;
+  $('logStatus').textContent='Could not load activity. Try refreshing the log.';
+  $('moreLog').hidden=!more;
+ }
+}
+$('logButton').onclick=()=>{
+ $('logCategory').value='';
+ $('activity').showModal();
+ $('activity').scrollTop=0;
+ loadLog(false,true);
+};
+$('closeLog').onclick=()=>$('activity').close();
+$('activity').onclose=()=>{logVersion++;$('logItems').replaceChildren()};
+$('moreLog').onclick=()=>loadLog(true);
+$('refreshLog').onclick=()=>loadLog();
+$('logCategory').onchange=()=>loadLog();
+
+// Only explicit actions. Never record field contents, search text, or background refreshes.
+function reportView(event,id){
+ if($('app').hidden)return;
+ fetch('/admin/view',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({event,id}),keepalive:true}).catch(()=>{});
+}
+for(const id of ['reload','requests','shows','hours','visitors','checkUpdate','updateNow','enable','alert']){
+ $(id).addEventListener('click',()=>reportView(id));
+}
+for(const id of ['filter','order','searchName'])$(id).addEventListener('change',()=>reportView(id));
+$('inboxNav').addEventListener('click',e=>{
+ const link=e.target.closest('a');
+ if(link)reportView(link.hash.slice(1));
+});
+$('olderLink').addEventListener('click',()=>reportView('older'));
+
 const binIcon='<svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
 const centralDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'});
 const applicationDay=row=>centralDate.format(new Date(row.submitted.replace(' ','T')+'Z'));
@@ -456,6 +536,7 @@ function renderApplications(){
   details.append(element('summary','Application details'),element('p',[row.email,artist.phone].filter(Boolean).join(' · ')));
   if(artist.video)details.append(element('p','Performance link — '+artist.video));
   if(artist.notes)details.append(element('p',artist.notes));
+  details.querySelector('summary').addEventListener('click',()=>{if(!details.open)reportView('details',row.id)});
   card.append(details);
   const controls=element('div','','actions');
   if(bin){
@@ -492,6 +573,7 @@ function renderApplications(){
  if(!cards.children.length)cards.append(element('p',source.length?'No matching applications.':bin?'Your recycle bin is empty.':'No applications to show.'));
 }
 function offerTime(row,artist){
+ reportView('offer',row.id);
  const select=$('offerSlot');
  select.replaceChildren();
  $('artistInfo').textContent=artist.artist+' · '+row.email;
@@ -712,6 +794,7 @@ $('form').onsubmit=event=>{
  load('rule',{kind:tab,key,original:originalDate,action:$('action').value,start:$('start').value,end:$('end').value});
 };
 function openEditor(key){
+ reportView('editor');
  rowDay=key?.length===1?Number(key):null;
  originalDate=key?.length>1?key:undefined;
  $('mode').disabled=!!originalDate;

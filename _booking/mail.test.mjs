@@ -11,7 +11,7 @@ registerHooks({load(url,ctx,next){
 }});
 const {default:worker}=await import('./worker.js');
 const db=new DatabaseSync(':memory:');
-for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
+for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle','activity'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
 const env={RELEASE:{id:'test'},RESEND_API_KEY:'test',PUSH_KEYS:'{}',DB:{
   prepare(sql){
     const stmt=db.prepare(sql);
@@ -220,3 +220,24 @@ await worker.scheduled({},env);
 assert.equal(db.prepare('SELECT count(*) AS n FROM application_bin').get().n,0);
 assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
 console.log('Recycle, restore, email metadata, ID safety, reservation conflict and 45-day expiry passed.');
+
+const log=async body=>(await call('log',body)).json();
+assert.equal((await worker.fetch(new Request(origin+'/admin/log',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'}),env)).status,401);
+assert.equal((await call('view',{event:'Approved'})).status,400);
+const activity=(await log({})).entries;
+assert.ok(activity.some(e=>e.action.startsWith('Approved') && e.actor.startsWith('rails · ')));
+assert.ok(activity.some(e=>e.action.startsWith('Accepted suggested time')));
+assert.ok(activity.some(e=>e.action.startsWith('Permanently deleted') && e.artist===null));
+assert.ok(activity.some(e=>e.action.startsWith('Restored pending')));
+assert.ok(activity.some(e=>e.category==='Schedule'));
+assert.ok(!JSON.stringify(activity).includes('@example.org'));
+const originalCount=activity.length;
+await trash(99999);
+assert.equal((await log({})).entries.length,originalCount);
+for(let n=0;n<52;n++)await call('view',{event:'reload'});
+const page=await log({category:'Dashboard'});
+assert.equal(page.entries.length,50);
+assert.ok(page.more);
+assert.equal((await log({category:'Dashboard',before:page.entries.at(-1).id})).entries.length,2);
+assert.ok((await log({category:'Schedule'})).entries.every(e=>e.category==='Schedule'));
+console.log('Private activity, redaction, failed writes, filters and pagination passed.');
