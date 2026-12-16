@@ -243,6 +243,10 @@ export default {
       if(previous.day===data.day && matches([previous.start,previous.end],data))return conflict();
     }
     if(path==='/apply') {
+      if(typeof data.phone!=='string' || data.phone.length>48 ||
+         !/^\s*\+?(?:[\s.()-]*[0-9]){7,15}[\s.()-]*$/.test(data.phone)){
+        return fail('Enter a phone number with 7 to 15 digits.');
+      }
       const artist=validatePerformer(data);
       if(!artist) return fail('Check the name, email, group size, price and link.');
       if(!validDay(data.day) || !matches(slots[data.day],data)) return conflict();

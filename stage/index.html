@@ -148,7 +148,7 @@ main.wrap>section{min-width:0}
 <label hidden>Other genres<input id="customGenre" disabled maxlength="120" placeholder="e.g. Gospel, swing"></label>
 </fieldset>
 <label>Fee per show ($)<input required type="number" min="0" step="0.01" name="fee" max="99999999.99" placeholder="USD"></label>
-<div class="row contact"><label>Email address<input name="email" maxlength="254" type="email" required autocomplete="email" placeholder="you@example.com"></label><label>Phone <small>(optional)</small><input name="phone" maxlength="48" type="tel" autocomplete="tel" placeholder="(205) 555-0123"></label></div>
+<div class="row contact"><label>Email address<input name="email" maxlength="254" type="email" required autocomplete="email" placeholder="you@example.com"></label><label>Phone number<input name="phone" required pattern="\s*\+?(?:[\s.\(\)\-]*[0-9]){7,15}[\s.\(\)\-]*" title="Enter a phone number with 7 to 15 digits." maxlength="48" type="tel" autocomplete="tel" placeholder="(205) 555-0123"></label></div>
 <label>Live performance link <small>(optional)</small><input name="video" maxlength="1000" type="url" placeholder="https://"></label>
 <label>Stage and sound needs <small>(optional)</small><textarea name="notes" maxlength="2500" rows="3" placeholder="Gear, inputs, setup time or a link to your stage plot"></textarea></label>
 <p role="alert" id="error" style="color:#992920"></p><strong id="choice" aria-live="polite"></strong>

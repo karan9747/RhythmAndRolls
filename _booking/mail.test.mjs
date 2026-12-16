@@ -72,7 +72,7 @@ const restore=token=>worker.fetch(new Request(origin+'/rebook',{method:'POST',
 assert.equal((await restore('0'.repeat(64))).status,410);
 assert.equal((await restore(token)).headers.get('Cache-Control'),'no-store');
 assert.equal((await (await restore(token)).json()).artist.artist,'A & <B>');
-const form={artist:'The Test Band',email:'test@example.org',day,start:'19:00',end:'22:00',size:3,fee:'400',phone:'',genre:'',video:'',notes:''};
+const form={artist:'The Test Band',email:'test@example.org',day,start:'19:00',end:'22:00',size:3,fee:'400',phone:'+1 (205) 555-0123',genre:'',video:'',notes:''};
 const apply=(fields)=>worker.fetch(new Request(origin+'/apply',{method:'POST',
   headers:{Origin:'https://rhythmnrails.com','Content-Type':'application/json'},
   body:JSON.stringify({...form,...fields})}),env,{waitUntil(){}});
@@ -85,6 +85,12 @@ assert.equal(held.booked[day],undefined);
 assert.ok(Math.abs(held.cooling[day].until-held.serverTime-120000)<2000);
 assert.equal((await apply(other)).status,409);
 elapse(day);
+for(const phone of [undefined,null,'','   ','not a number','12345','1234567890123456']){
+  const invalid=await apply({...other,phone});
+  assert.equal(invalid.status,400);
+  assert.match((await invalid.json()).error,/phone number/);
+}
+assert.equal(calls.length,3);
 assert.equal((await (await apply(other)).json()).mail,'sent');
 assert.equal((await apply(other)).status,409);
 assert.equal(calls.length,4);
@@ -114,7 +120,7 @@ assert.equal((await apply({token,day:later})).status,410);
 assert.equal((await call('decision',{id:4,status:'declined',revision:4})).status,200);
 const second=calls.at(-1).payload.text.match(/&rebook=([a-f0-9]{64})/)[1];
 const restored=await (await restore(second)).json();
-assert.deepEqual(restored.artist,{artist:form.artist,size:3,fee:400,email:form.email,genre:'',phone:'',video:'',notes:''});
+assert.deepEqual(restored.artist,{artist:form.artist,size:3,fee:400,email:form.email,genre:'',phone:form.phone,video:'',notes:''});
 assert.deepEqual(restored.excluded,[later,form.start,form.end]);
 db.exec('UPDATE rebooking_links SET expires=0');
 assert.equal((await restore(second)).status,410);
