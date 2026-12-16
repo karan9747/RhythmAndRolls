@@ -59,6 +59,13 @@ dialog form,#login{display:grid;grid-template-columns:1fr 1fr;border:0;padding:0
 dialog form>*{min-width:0}
 dialog input,dialog select,#login input{width:100%}
 #editError,#loginError{grid-column:1/-1;color:#a13222}
+#dayPicker{grid-column:1/-1}
+#monthGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;margin-top:8px}
+#monthGrid small{font-weight:600}
+#monthGrid button{padding:6px 0;min-height:38px}
+#monthGrid button:disabled{background:transparent;border-color:transparent;opacity:.4;cursor:default}
+#monthGrid button:enabled:not([aria-pressed=true]){background:#fce7b3;color:#153d32;border-color:#c99833}
+#dayPicker .line button{padding:6px 14px}
 #saved{text-align:center;width:min(92vw,340px);padding:32px}
 #saved .check{display:grid;place-items:center;background:#123d31;color:#f5d17d;font-size:34px;width:60px;height:60px;border-radius:50%;margin:0 auto 14px}
 #saved button,#add{margin:16px 0}
@@ -137,6 +144,13 @@ dialog input,dialog select,#login input{width:100%}
 <label>Repeat<select id="mode"><option value="weekly">Every week</option><option value="date">Specific date</option></select></label>
 <label id="weekday">Weekday<select id="day"></select></label>
 <label id="calendar" hidden>Date<input type="date" id="date" disabled required></label>
+<div id="dayPicker" hidden>
+<div class="line"><button type="button" id="priorMonth" aria-label="Previous month">←</button>
+<strong id="monthLabel" aria-live="polite"></strong>
+<button type="button" id="nextMonth" aria-label="Next month">→</button></div>
+<div id="monthGrid"></div>
+<small role="status" id="selectedDate"></small>
+</div>
 <label>Availability<select id="action"><option value="set">Open</option><option value="closed">Closed</option></select></label>
 <label>Start (CT)<input id="start" type="time" required></label>
 <label>End (CT)<input id="end" type="time" required></label>
@@ -364,12 +378,51 @@ $('proposal').oncancel=event=>{if(busy)event.preventDefault()};
 function changeAction(){
  $('start').disabled=$('end').disabled=$('action').value==='closed';
 }
+let rowDay=null,viewMonth;
+function drawMonth(){
+ const grid=$('monthGrid');
+ const date=new Date(viewMonth+'-01T00:00:00Z');
+ $('monthLabel').textContent=date.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
+ $('priorMonth').disabled=viewMonth<=data.today.slice(0,7);
+ grid.replaceChildren(...weekdays.map(name=>element('small',name.slice(0,2))));
+ const month=date.getUTCMonth();
+ while(date.getUTCMonth()===month){
+  const iso=date.toISOString().slice(0,10);
+  const day=date.getUTCDay();
+  const cell=button(String(date.getUTCDate()),()=>{
+   $('date').value=iso;
+   $('editError').textContent='';
+   fill();
+   grid.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  });
+  cell.type='button';
+  cell.disabled=day!==rowDay || iso<data.today;
+  cell.setAttribute('aria-label',dateLabel(iso));
+  cell.setAttribute('aria-pressed',iso===$('date').value);
+  cell.style.gridColumnStart=day+1;
+  grid.append(cell);
+  date.setUTCDate(date.getUTCDate()+1);
+ }
+ $('selectedDate').textContent='Selected · '+dateLabel($('date').value);
+}
+function moveMonth(delta){
+ const date=new Date(viewMonth+'-01T00:00:00Z');
+ date.setUTCMonth(date.getUTCMonth()+delta);
+ viewMonth=date.toISOString().slice(0,7);
+ drawMonth();
+}
+$('priorMonth').onclick=()=>moveMonth(-1);
+$('nextMonth').onclick=()=>moveMonth(1);
 function fill(){
  const weekly=$('mode').value==='weekly';
- $('calendar').hidden=$('date').disabled=weekly;
- $('weekday').hidden=$('day').disabled=!weekly;
+ $('calendar').hidden=$('date').disabled=weekly || rowDay!==null;
+ $('weekday').hidden=!weekly;
+ $('day').disabled=!weekly || rowDay!==null;
+ $('dayPicker').hidden=weekly || rowDay===null;
+ if(!$('dayPicker').hidden)drawMonth();
  const key=weekly?$('day').value:$('date').value;
- const range=data.config[tab][key];
+ const rules=data.config[tab];
+ const range=rowDay!==null && !Object.hasOwn(rules,key)?rules[rowDay]:rules[key];
  $('action').value=range===null?'closed':'set';
  $('start').value=range?.[0] || (tab==='shows'?'19:00':'17:00');
  $('end').value=range?.[1] || '22:00';
@@ -477,7 +530,7 @@ function render(){
   controls.append(button('Edit',()=>{
     $('mode').value=key.length===1?'weekly':'date';
     $(key.length===1?'day':'date').value=key;
-    openEditor(key.length>1?key:undefined);
+    openEditor(key);
   }));
   if(key.length>1){
    if(show && data.slots[key])controls.append(button('Delete date',()=>confirmRemoval(key,'cancel'),'decline'));
@@ -502,19 +555,31 @@ $('reload').onclick=()=>tab==='visitors'?refreshVisitors():load();
 $('form').onsubmit=event=>{
  event.preventDefault();
  const key=$('mode').value==='weekly'?$('day').value:$('date').value;
- if(!originalDate && key.length>1 && Object.hasOwn(data.config[tab],key)){
+ if(rowDay!==null && (key.length===1?Number(key)!==rowDay:key<data.today || new Date(key).getUTCDay()!==rowDay)){
+  $('editError').textContent='Choose a '+weekdays[rowDay]+'.';
+  return;
+ }
+ if(rowDay===null && !originalDate && key.length>1 && Object.hasOwn(data.config[tab],key)){
   $('editError').textContent='This date already has a custom entry. Use Edit instead.';
   return;
  }
  load('rule',{kind:tab,key,original:originalDate,action:$('action').value,start:$('start').value,end:$('end').value});
 };
-function openEditor(original){
- originalDate=original;
- $('mode').disabled=!!original;
- $('date').min=original && original<data.today?original:data.today;
+function openEditor(key){
+ rowDay=key?.length===1?Number(key):null;
+ originalDate=key?.length>1?key:undefined;
+ $('mode').disabled=!!originalDate;
+ $('date').min=originalDate && originalDate<data.today?originalDate:data.today;
+ if(rowDay!==null){
+  const first=new Date(data.today);
+  first.setUTCDate(first.getUTCDate()+(rowDay-first.getUTCDay()+7)%7);
+  $('date').value=first.toISOString().slice(0,10);
+  viewMonth=$('date').value.slice(0,7);
+ }
  fill();
  $('editError').textContent='';
  $('editTitle').textContent=tab==='shows'?'Stage availability':'Opening hours';
+ if(rowDay!==null)$('editTitle').textContent+=' · '+weekdays[rowDay];
  $('editor').showModal();
 }
 $('add').onclick=()=>{
