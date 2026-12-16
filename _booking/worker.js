@@ -156,17 +156,17 @@ export default {
       const page=await activityPage(db,auth.actor,input);
       return page?reply(page):fail('Invalid log filter');
     }
+    const now=new Date();
+    const today=central.format(now);
+    const localTime=now.toLocaleTimeString('en-GB',{timeZone:'America/Chicago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     if(path==='/admin/inbox' && request.method==='GET'){
       const [active,deleted,settings]=await db.batch([db.prepare(applicationsQuery),db.prepare(binQuery),db.prepare('SELECT revision FROM settings WHERE id=1')]);
-      return reply({applications:active.results,bin:deleted.results,today:central.format(new Date()),revision:settings.results[0].revision});
+      return reply({applications:active.results,bin:deleted.results,today,localTime,revision:settings.results[0].revision});
     }
     if(path==='/admin/applications' && request.method==='GET'){
       const {results}=await db.prepare(applicationsQuery).all();
       return reply(results);
     }
-    const now=new Date();
-    const today=central.format(now);
-    const localTime=now.toLocaleTimeString('en-GB',{timeZone:'America/Chicago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     if(path==='/admin/visitors' && request.method==='GET'){
       const {results}=await env.MENU_ANALYTICS.prepare(
         'SELECT day, visitors FROM daily_visitors ORDER BY day DESC'
@@ -199,7 +199,7 @@ export default {
     }
     if(request.method==='GET' && path==='/admin/data') {
       const {results}=await db.prepare(applicationsQuery).all();
-      return reply({config,revision,today,slots,bin:(await db.prepare(binQuery).all()).results,applications:results,pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
+      return reply({config,revision,today,localTime,slots,bin:(await db.prepare(binQuery).all()).results,applications:results,pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
     }
     if(request.method!=='POST' || request.headers.get('Origin')!==(admin?url.origin:website) ||
        request.headers.get('Content-Type')!=='application/json') return fail('Access denied',403);

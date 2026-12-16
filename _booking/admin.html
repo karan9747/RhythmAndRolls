@@ -16,7 +16,7 @@ header{background:#123d31;color:white;padding:22px 0}
 header .wrap,.line,nav,form,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header .wrap,.line{justify-content:space-between}
 nav{margin:24px 0 10px;gap:6px}
-@media(max-width:560px){nav{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:560px){nav{display:grid;grid-template-columns:1fr 1fr}#performers{grid-column:1/-1}}
 #traffic{font-variant-numeric:tabular-nums;padding-bottom:40px}
 #traffic article{margin:18px 0;padding:0;overflow:hidden}
 #highlights{display:grid;grid-template-columns:1fr 1fr;background:#123d31;color:white}
@@ -210,7 +210,73 @@ dialog input,dialog select,#login input{width:100%}
 </dialog>
 <main class="wrap">
 <div id="notificationSetup" class="line"><span id="pushStatus" role="status"></span><button id="enable" hidden>Enable notifications</button><button id="testPush" hidden>Test notification</button></div>
-<nav><button id="requests">Applications</button><button id="shows">Stage dates</button><button id="hours">Open hours</button><button id="visitors">Daily visitors</button></nav>
+<nav><button id="requests">Applications</button><button id="shows">Stage dates</button><button id="hours">Open hours</button><button id="visitors">Daily visitors</button><button id="performers">Past performers</button></nav>
+<section id="performerPage" hidden></section>
+<template id="performerTemplate"><style>:host{font:15px/1.45 system-ui,sans-serif}*{box-sizing:border-box}.title,.person,.type,.tools,.tabs{display:flex;align-items:center;gap:10px}main{padding:10px 0 30px}
+a,button,input,select{color:inherit;font:inherit}
+button,input,select{border:1px solid #d7d4c7;border-radius:8px;background:white;padding:11px 12px;min-height:44px}
+button,select{cursor:pointer}
+a{text-decoration:none}
+h1{font:700 38px/1.12 Georgia;margin:6px 0 12px}
+small,.muted{color:#607267;font-size:14px}
+.kicker,th{letter-spacing:.1em;text-transform:uppercase;font-size:11px;font-weight:750;color:#52685f}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);background:#123d31;border-radius:14px;color:white;overflow:hidden;margin:22px 0}
+.stats div{padding:17px 24px}
+.stats div+div{border-left:1px solid #ffffff30}
+.stats b{display:block;color:#ffda87;font:700 32px/1.15 Georgia;margin-bottom:4px}
+.tools{margin:0 0 16px;flex-wrap:wrap}
+.tabs{gap:3px;background:#ece8dd;padding:4px;border-radius:10px}
+button{background:transparent;border:0;font-weight:650;min-height:38px;padding:8px 17px}
+button[aria-pressed=true]{background:#153d32;color:white}
+button:hover{box-shadow:inset 0 0 0 1px #153d32}
+.search{flex:1;position:relative}
+.search svg{position:absolute;left:14px;top:13px;color:#607267}
+input{width:100%;padding-left:42px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.box{background:white;border:1px solid #dedacb;border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:2.2fr 1fr .7fr 1fr 20px;gap:12px;align-items:center;padding:15px 22px}
+.row+.row,tr+tr td,tbody tr:first-child td{border-top:1px solid #eae8df}
+.head,th{background:#f5f3eb;padding-block:12px}
+a.row:hover,a.row:focus-visible{background:#f6fbf6}
+a.row:hover>svg{transform:translateX(3px)}
+.row>svg{transition:transform .2s}
+.person b{font-size:17px}
+.person small{display:block}
+.avatar{display:grid;place-items:center;width:43px;height:43px;border-radius:12px;flex:none}
+.band{background:#dff0e6;color:#165741}
+.solo{background:#efe7fa;color:#623889}
+.type{font-size:13px;border-radius:100px;width:max-content;padding:5px 11px;font-weight:650}
+.plays{font:700 24px Georgia}
+.mobile{display:none}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:650;margin-bottom:22px}
+.back:hover{text-decoration:underline}
+.title{gap:16px}
+.title .avatar{width:68px;height:68px;border-radius:18px}
+.title svg{width:34px;height:34px}
+.title h1{margin:6px 0}
+table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:16px 22px}
+td:last-child,th:last-child{text-align:right}
+td:last-child,tfoot{font-weight:700}
+tfoot{background:#f4f2e9}
+h2{font:700 25px Georgia;margin:0;flex:1}
+.note{margin:16px 0;font-size:13px}
+@media(max-width:740px){
+
+main{padding-top:22px}h1{font-size:30px}.stats{margin:17px 0;font-size:12px}.stats div{padding:14px 9px}.stats b{font-size:23px}
+.search{flex-basis:100%}.tools{gap:8px}button{padding:7px 10px}select{padding:8px;flex:1;max-width:165px}.tools,select{font-size:13px}
+.row{grid-template-columns:1fr auto 15px;padding:14px 12px;gap:4px 10px}.head,.row .type,.date{display:none}.mobile{display:inline}
+.person b{font-size:15px}.person small{font-size:12px}.person{gap:8px}.avatar{width:36px;height:36px}.plays{text-align:center;font-size:21px}.plays small{display:block;font:12px system-ui}.stamp{grid-column:1/-1;margin-left:44px;font-size:12px;color:#617568}
+th,td{padding:13px 9px;font-size:13px}th{font-size:10px}.title .avatar{width:50px;height:50px}.title{gap:10px}.title h1{font-size:26px}h2{font-size:20px}
+}
+
+.person{min-width:0}.person>div,.title>div{min-width:0;overflow-wrap:anywhere}
+.stats b{font-size:clamp(15px,3.4vw,32px);overflow-wrap:anywhere}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row{grid-template-columns:minmax(0,2.2fr) 1fr .7fr 1fr 20px}
+@media(max-width:740px){.row{grid-template-columns:minmax(0,1fr) auto 15px}.stats b{font-size:clamp(15px,4.8vw,23px)}.info{font-size:12px}}
+@media(max-width:400px){.tools select{max-width:100%}.tools .tabs{flex:1}.tools button{flex:1}td,th{padding:12px 6px}td{overflow-wrap:anywhere}}
+</style><main></main></template>
 <p role="status" id="message">Loading…</p>
 <section id="traffic" hidden>
 <h2>Daily menu visitors</h2>
@@ -411,6 +477,7 @@ function updateApplications(rows){
  }
  latest=Math.max(latest||0,newest);
  data.applications=rows;
+ if(tab==='performers')renderPerformers();
  renderApplications();
 }
 async function load(path,body){
@@ -509,7 +576,7 @@ function reportView(event,id){
  fetch('/admin/view',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({event,id}),keepalive:true}).catch(()=>{});
 }
-for(const id of ['reload','requests','shows','hours','visitors','checkUpdate','updateNow','enable','alert']){
+for(const id of ['reload','requests','shows','hours','visitors','performers','checkUpdate','updateNow','enable','alert']){
  $(id).addEventListener('click',()=>reportView(id));
 }
 for(const id of ['filter','order','searchName'])$(id).addEventListener('change',()=>reportView(id));
@@ -532,6 +599,13 @@ function openList(page){
 }
 function routeInbox(){
  const hash=location.hash.slice(1);
+ if(/^performers(\/\d+)?$/.test(hash)){
+  tab='performers';
+  if(data)render();
+  if(hash.includes('/'))reportView('performer');
+  window.scrollTo(0,0);
+  return;
+ }
  if(!['recent','older','bin'].includes(hash))return;
  tab='requests';
  openList(hash);
@@ -820,7 +894,87 @@ function fill(){
  $('end').value=range?.[1] || '22:00';
  changeAction();
 }
-const tabs=['requests','shows','hours','visitors'];
+const renderPerformers=(()=>{
+const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'
+const avatar=p=>'<span class="avatar '+p.type.toLowerCase()+'">'+icon(p.type==='Band'?'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 3a4 4 0 0 1 0 8m2 4a4 4 0 0 1 4 4v2':'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2')+'</span>'
+const date=d=>d.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})
+const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2,minimumFractionDigits:Number.isInteger(n)?0:2})
+const stats=items=>'<div class="stats">'+items.map(([n,label])=>'<div><b>'+n+'</b>'+label+'</div>').join('')+'</div>'
+
+const root=$('performerPage').attachShadow({mode:'open'});
+root.append($('performerTemplate').content.cloneNode(true));
+const main=root.querySelector('main');
+const escape=value=>{
+ const node=document.createElement('span');
+ node.textContent=value;
+ return node.innerHTML;
+};
+const state={search:'',filter:0,order:0,showOrder:0};
+let lastView;
+function showHistory(){
+ const groups=new Map();
+ for(const row of data.applications){
+  // Both fields come from the server's America/Chicago clock, never the device.
+  if(row.status!=='approved'||!row.day||!row.end||!data.today||!data.localTime)continue;
+  if(row.day>data.today || (row.day===data.today && row.end>data.localTime))continue;
+  const artist=JSON.parse(row.performer);
+  const name=artist.artist.trim().replace(/\s+/g,' ');
+  const type=artist.size===1?'Solo':'Band';
+  const key=JSON.stringify([name.toLowerCase(),type,row.email.trim().toLowerCase()]);
+  if(!groups.has(key))groups.set(key,{id:row.id,name:escape(name),search:name.toLowerCase(),type,genre:escape(artist.genre||'Live music'),shows:[]});
+  const group=groups.get(key);
+  group.id=Math.min(group.id,row.id);
+  group.shows.push({fee:artist.fee,date:new Date(row.day+'T12:00:00'),time:clock(row.start)+' – '+clock(row.end)});
+ }
+ const performers=[...groups.values()];
+ for(const p of performers)p.shows.sort((a,b)=>b.date-a.date);
+ const selected=location.hash.split('/')[1];
+ const artist=performers.find(p=>String(p.id)===selected);
+ const view=JSON.stringify([selected,performers]);
+ if(lastView===view)return;
+ lastView=view;
+ const bands=performers.filter(p=>p.type==='Band').length;
+const type=p=>'<span class="type '+p.type.toLowerCase()+'">'+p.type+'</span>'
+if(!artist){
+main.innerHTML=`<div class="kicker">Stage · History</div><h1>Past performers</h1><small>Approved bookings after their scheduled end time in Helena.</small>
+${stats([[bands,'Bands'],[performers.length-bands,'Solo artists'],[performers.flatMap(p=>p.shows).length,'Total plays']])}
+<div class="tools"><label class="search">${icon('M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6')}<input type="search" aria-label="Search performers" placeholder="Search by artist or band name"></label>
+<div class="tabs"><button>All</button><button>Bands</button><button>Solo</button></div>
+<select aria-label="Sort performers"><option>Last played</option><option>Most plays</option><option>Name A–Z</option></select></div>
+<div class="box"><div class="row head kicker"><span>Performer</span><span>Type</span><span>Plays</span><span>Last played</span></div><div id="rows"></div></div>`
+const input=root.querySelector('input'),sort=root.querySelector('select'),buttons=[...root.querySelectorAll('button')]
+let filter=state.filter
+input.value=state.search
+sort.selectedIndex=state.order
+function draw(){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===filter))
+ const list=performers.filter(p=>(!filter||p.type===['','Band','Solo'][filter])&&p.search.includes(input.value.trim().toLowerCase()))
+ list.sort((a,b)=>[b.shows[0].date-a.shows[0].date,b.shows.length-a.shows.length,a.search.localeCompare(b.search)][sort.selectedIndex])
+ Object.assign(state,{search:input.value,filter,order:sort.selectedIndex})
+ root.querySelector('#rows').innerHTML=list.map(p=>`<a class="row" href="#performers/${p.id}"><div class="person">${avatar(p)}<div><b>${p.name}</b><small><strong class="mobile">${p.type} · </strong>${p.genre}</small></div></div>${type(p)}<div class="plays">${p.shows.length}<small class="mobile">${p.shows.length===1?'play':'plays'}</small></div><span class="date">${date(p.shows[0].date)}</span>${icon('M9 5l7 7-7 7')}<span class="stamp mobile">Last played ${date(p.shows[0].date)}</span></a>`).join('')||`<p style="text-align:center">${performers.length?'No matching performers.':'Approved performances appear here after their scheduled end time.'}</p>`
+}
+buttons.forEach((b,i)=>b.onclick=()=>{filter=i;draw()});input.oninput=sort.onchange=draw;draw()
+}else{
+
+
+ const total=artist.shows.reduce((n,s)=>n+s.fee,0)
+ main.innerHTML=`<a class="back" href="#performers">${icon('M20 12H4m7 -7-7 7 7 7')}Past performers</a>
+ <div class="title">${avatar(artist)}<div>${type(artist)}<h1>${artist.name}</h1><small>${artist.genre}</small></div></div>
+ ${stats([[artist.shows.length,'Total plays'],[money(total),'Total fees'],[money(total/artist.shows.length),'Avg. per show']])}
+ <div class="tools"><h2>Show history</h2><select aria-label="Sort shows"><option>Newest first</option><option>Oldest first</option><option>Highest fee</option></select></div>
+ <div class="box"><table><thead><tr><th>Date played</th><th>Time (CT)</th><th>Quoted fee</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="2">Total fees</td><td>${money(total)}</td></tr></tfoot></table></div>
+ <p class="muted note">Fees reflect the artist’s booking quote. Payment status is not tracked here.</p>`
+ const sort=root.querySelector('select')
+ sort.selectedIndex=state.showOrder;
+ sort.onchange=()=>{state.showOrder=sort.selectedIndex;root.querySelector('tbody').innerHTML=[...artist.shows].sort((a,b)=>[b.date-a.date,a.date-b.date,b.fee-a.fee][sort.selectedIndex]).map(s=>`<tr><td>${date(s.date)}</td><td>${s.time}</td><td>${money(s.fee)}</td></tr>`).join('')}
+ sort.onchange()
+}
+
+}
+return showHistory;
+})();
+
+const tabs=['requests','shows','hours','visitors','performers'];
 const resume=sessionStorage.getItem('rails-tab');
 if(tabs.includes(resume))tab=resume;
 sessionStorage.removeItem('rails-tab');
@@ -890,6 +1044,8 @@ function render(){
  $('inbox').hidden=tab!=='requests';
  $('settings').hidden=tab!=='shows' && tab!=='hours';
  $('traffic').hidden=tab!=='visitors';
+ $('performerPage').hidden=tab!=='performers';
+ if(tab==='performers')return renderPerformers();
  if(tab==='visitors')return refreshVisitors();
  if(tab==='requests')return renderApplications();
  const show=tab==='shows';
@@ -939,7 +1095,7 @@ function render(){
 for(const id of tabs)$(id).onclick=()=>{
  if(!data || busy)return;
  if(id==='requests')openList('recent');
- history.replaceState(null,'',location.pathname+(id==='requests'?'#recent':''));
+ history.replaceState(null,'',location.pathname+(id==='requests'?'#recent':id==='performers'?'#performers':''));
  tab=id;
  $('message').textContent='';
  render();

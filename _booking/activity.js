@@ -13,6 +13,7 @@ export function entry(db,actor,category,action,id=null,changed=false){
   (changed?' WHERE changes()=1':'')).bind(actor,category,action,id);
 }
 const events={
+ performers:'Opened past performers',performer:'Viewed performance history',
  requests:'Opened applications',shows:'Opened stage dates',hours:'Viewed opening hours',
  visitors:'Opened daily visitors',reload:'Refreshed dashboard',checkUpdate:'Checked for updates',
  updateNow:'Requested app update',older:'Viewed older applications',recent:'Viewed recent applications',

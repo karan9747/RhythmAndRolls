@@ -75,6 +75,7 @@ async function syncInbox(){
   else if(snapshot.revision!==data.revision && !document.querySelector('dialog[open]'))await load();
   else{
    data.today=snapshot.today;
+   data.localTime=snapshot.localTime;
    binRows=snapshot.bin;
    updateApplications(snapshot.applications);
   }
