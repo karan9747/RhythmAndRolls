@@ -28,3 +28,6 @@ new_sqlite_classes = ["Inbox"]
 
 [version_metadata]
 binding = "RELEASE"
+
+[triggers]
+crons = ["* * * * *"]

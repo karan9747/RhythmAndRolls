@@ -66,13 +66,18 @@ async function syncInbox(){
  syncing=true;
  pendingUpdate=false;
  try{
-  const response=await fetch('/admin/applications',{cache:'no-store'});
+  const response=await fetch('/admin/inbox',{cache:'no-store'});
   if(response.status===401)return location.reload();
   if(!response.ok)throw new Error();
-  const rows=await response.json();
+  const snapshot=await response.json();
   if($('message').textContent==='Reconnecting to applications…')$('message').textContent='';
   if(busy)pendingUpdate=true;
-  else updateApplications(rows);
+  else if(snapshot.revision!==data.revision && !document.querySelector('dialog[open]'))await load();
+  else{
+   data.today=snapshot.today;
+   binRows=snapshot.bin;
+   updateApplications(snapshot.applications);
+  }
  }catch{
   $('message').textContent='Reconnecting to applications…';
  }finally{

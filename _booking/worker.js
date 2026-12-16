@@ -1,3 +1,4 @@
+import {archive,restore,binQuery,purge} from './recycle.js';
 import {applicationsQuery,deliver,hash} from './mail.js';
 import { scheduleChannel, announceSchedule, inbox, notify, send, validSubscription } from './alerts.js';
 export { Inbox } from './alerts.js';
@@ -115,6 +116,7 @@ function validatePerformer(data) {
   return {...result, size:data.size, fee:Number(data.fee)};
 }
 export default {
+  async scheduled(event,env){await purge(env.DB)},
   async fetch(request,env,ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
@@ -134,6 +136,10 @@ export default {
     if(!admin && request.method==='OPTIONS') return new Response(null,{headers,status:204});
     if(path==='/admin/version' && request.method==='GET')return reply({version:env.RELEASE.id});
     const db=env.DB;
+    if(path==='/admin/inbox' && request.method==='GET'){
+      const [active,deleted,settings]=await db.batch([db.prepare(applicationsQuery),db.prepare(binQuery),db.prepare('SELECT revision FROM settings WHERE id=1')]);
+      return reply({applications:active.results,bin:deleted.results,today:central.format(new Date()),revision:settings.results[0].revision});
+    }
     if(path==='/admin/applications' && request.method==='GET'){
       const {results}=await db.prepare(applicationsQuery).all();
       return reply(results);
@@ -154,7 +160,7 @@ export default {
     if(request.method==='GET' && path==='/schedule') return reply({today,slots,hours:config.hours});
     if(request.method==='GET' && path==='/admin/data') {
       const {results}=await db.prepare(applicationsQuery).all();
-      return reply({config,revision,today,slots,applications:results,pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
+      return reply({config,revision,today,slots,bin:(await db.prepare(binQuery).all()).results,applications:results,pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
     }
     if(request.method!=='POST' || request.headers.get('Origin')!==(admin?url.origin:website) ||
        request.headers.get('Content-Type')!=='application/json') return fail('Access denied',403);
@@ -210,8 +216,8 @@ export default {
         WHERE email=? AND submitted>=datetime('now','-10 minutes')`).bind(artist.email).first();
       if(recent.total>=5)return fail('Please wait a few minutes before requesting another date.',429);
       const digest=data.token?await hash(data.token):null;
-      const insert=db.prepare(`INSERT OR IGNORE INTO applications(day,start,end,email,performer)
-        SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM settings WHERE revision=?)
+      const insert=db.prepare(`INSERT OR IGNORE INTO applications(id,day,start,end,email,performer)
+        SELECT last_id+1,?,?,?,?,? FROM application_sequence WHERE singleton=1 AND EXISTS(SELECT 1 FROM settings WHERE revision=?)
         AND NOT EXISTS(SELECT 1 FROM applications WHERE day=? AND status='approved')
         AND (? IS NULL OR EXISTS(SELECT 1 FROM rebooking_links WHERE digest=? AND expires>unixepoch()))`)
         .bind(data.day,data.start,data.end,artist.email,JSON.stringify(artist),revision,data.day,digest,digest);
@@ -227,6 +233,22 @@ export default {
       return reply({received:true,mail},201);
     }
     if(data.revision!==revision) return conflict();
+    if(path==='/admin/trash' || path==='/admin/restore'){
+      if(!Number.isSafeInteger(data.id))return fail('Invalid application.');
+      const restoring=path==='/admin/restore';
+      const row=await db.prepare(restoring ? 'SELECT * FROM application_bin WHERE id=?' :
+        'SELECT * FROM applications WHERE id=?').bind(data.id).first();
+      if(!row)return fail('Application no longer available. Refresh the list.',409);
+      if(restoring && row.status==='approved' && row.day>=today &&
+         !matches(slotFor(config,row.day),row)){
+        return fail('The original show time is unavailable. Check Stage dates before restoring.',409);
+      }
+      const saved=restoring?await restore(db,row,revision):await archive(db,row.id,revision);
+      if(!saved)return fail(restoring?'The booking conflicts with another request, changed or expired. Refresh and check the schedule.':'Refresh and try again after any email finishes sending.',409);
+      if(row.status==='approved')announceSchedule(env,ctx);
+      if(env.INBOX)ctx.waitUntil(inbox(env).fetch('https://inbox/new',{method:'POST'}));
+      return reply({saved:true});
+    }
     if(path==='/admin/suggest'){
       const {id,day,start,end}=data;
       if(!Number.isInteger(id) || !validDay(day) || !matches(slots[day],data))return conflict();

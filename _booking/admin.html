@@ -99,6 +99,21 @@ dialog input,dialog select,#login input{width:100%}
 #proposal .actions{justify-content:flex-end}
 #offerError{color:#922719}
 .proposal{border-left:4px solid #d4a434;background:#fff7df;padding:10px}
+#inboxNav,.cardTitle{display:flex;align-items:center;gap:10px}
+#inboxNav{margin:18px 0;border-bottom:1px solid #d8d4c8;flex-wrap:wrap}
+#inboxNav a,#olderLink{font-size:14px;text-decoration:none;font-weight:650;padding:12px 8px}
+#inboxNav a[aria-current]{border-bottom:3px solid #153d32}
+#olderLink{display:block;margin:16px auto;width:fit-content;border:1px solid #cbc8bd;border-radius:9px;background:white}
+#listTools input{flex:1 1 225px}#rowCount{margin:12px 0}
+.cardTitle{justify-content:space-between}.cardTitle .actions{margin:0;min-width:0}
+#cards details{margin:12px 0;font-size:14px}#cards summary{font-weight:650;cursor:pointer}
+.badge{font-size:11px;letter-spacing:.06em;padding:4px 9px;border-radius:6px;background:#fff0ca;color:#805508}
+.badge.approved{background:#e3f3e8;color:#1c6545}.badge.declined{background:#fbe9e6;color:#963826}
+.trash{flex:none;width:44px;height:44px;color:#a33c30;border-color:#eddcd6;display:grid;place-items:center}
+.trash:hover,#moveTrash{background:#9d362b;color:white}
+#listToast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#123d31;color:white;padding:14px 20px;border-radius:12px;z-index:8}
+#listToast button{color:#f5d17d;background:none;border:none;margin-left:12px}
+@media(max-width:450px){#inboxNav{gap:8px}#inboxNav a{font-size:13px;padding:12px 1px}.cardTitle .actions{gap:5px}}
 </style>
 <section id="gate">
 <img src="/icon-192.png?v=rrhelena1" alt="" width="64" height="64">
@@ -131,9 +146,24 @@ dialog input,dialog select,#login input{width:100%}
 <small id="visitorStatus" role="status"></small>
 </section>
 <section id="inbox">
-<div class="line"><h2>Applications</h2><select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option></select></div>
-<p>Approving a performer reserves that date. Approvals and declines automatically email the applicant from info@rhythmnrails.com.</p>
-<div id="cards"></div></section>
+<h2 id="listTitle">Applications</h2>
+<p id="listGuide"></p>
+<div id="inboxNav"><a href="#recent" id="recentTab">Recent</a><a href="#older" id="olderTab">Older</a><a href="#bin">Recycle bin (<span id="binCount">0</span>)</a></div>
+<div class="actions" id="listTools">
+<input type="search" id="searchName" placeholder="Search artist or band name" aria-label="Search artist or band name">
+<select id="order" aria-label="Sort by date"><option value="recent">Newest requests</option><option value="desc">Performance date ↓</option><option value="asc">Performance date ↑</option><option id="expirySort" value="expiry">Expiring first</option></select>
+<select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option></select>
+</div>
+<small id="rowCount" role="status"></small>
+<div id="cards"></div><a id="olderLink" href="#older" hidden></a></section>
+<dialog id="trashDialog" aria-labelledby="trashTitle">
+<h2 id="trashTitle">Move to recycle bin?</h2><strong id="trashInfo"></strong>
+<p id="releaseWarning" class="decline">This releases an approved booking. If the time is taken, you won’t be able to restore it until the conflict is resolved.</p>
+<p>You have 45 days to restore this application before permanent deletion. No email will be sent. Existing private booking links will stop working.</p>
+<p role="alert" id="trashError" class="decline"></p>
+<div class="actions"><button id="keepApplication">Cancel</button><button id="moveTrash">Move to bin</button></div>
+</dialog>
+<div id="listToast" role="status" hidden></div>
 <section id="settings" hidden>
 <h2 id="heading"></h2>
 <p id="guide"></p>
@@ -291,6 +321,8 @@ async function load(path,body){
   if(result.status===401){showLogin();return;}
   if(!result.ok)throw new Error('Unable to load the schedule. Try Refresh.');
   data=await result.json();
+  binRows=data.bin||[];
+  if(latest===null)latest=binRows.reduce((max,row)=>Math.max(max,row.id),data.applications[0]?.id||0);
   $('gate').hidden=true;
   $('app').hidden=false;
   updateApplications(data.applications);
@@ -307,22 +339,134 @@ async function load(path,body){
   if(pendingUpdate)syncInbox();
  }
 }
+const binIcon='<svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
+const centralDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'});
+const applicationDay=row=>centralDate.format(new Date(row.submitted.replace(' ','T')+'Z'));
+let inboxPage='recent',toastTimer,binRows=[];
+function openList(page){
+ inboxPage=page;
+ $('searchName').value='';
+ $('filter').value='';
+ $('order').value=page==='bin'?'expiry':page==='older'?'desc':'recent';
+ if(data)renderApplications();
+}
+function routeInbox(){
+ const hash=location.hash.slice(1);
+ if(!['recent','older','bin'].includes(hash))return;
+ tab='requests';
+ openList(hash);
+ if(data)render();
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',routeInbox);
+$('searchName').oninput=renderApplications;
+$('order').onchange=renderApplications;
+function askTrash(row,artist){
+ $('trashInfo').textContent=artist.artist+' · '+dateLabel(row.day)+' · '+clock(row.start)+' – '+clock(row.end)+' CT';
+ $('releaseWarning').hidden=row.status!=='approved';
+ $('trashError').textContent='';
+ $('moveTrash').onclick=()=>changeList(row,true);
+ $('trashDialog').showModal();
+ $('keepApplication').focus();
+}
+$('keepApplication').onclick=()=>{if(!busy)$('trashDialog').close()};
+$('trashDialog').oncancel=event=>{if(busy)event.preventDefault()};
+function toast(text,undo){
+ clearTimeout(toastTimer);
+ const el=$('listToast');
+ el.textContent=text;
+ if(undo)el.append(button('Undo',undo));
+ el.hidden=false;
+ toastTimer=setTimeout(()=>el.hidden=true,5500);
+}
+async function changeList(row,remove){
+ if(busy)return;
+ busy=true;
+ $('moveTrash').disabled=$('keepApplication').disabled=true;
+ $('listToast').hidden=true;
+ $('message').textContent='';
+ try{
+  await post(remove?'trash':'restore',{id:row.id,revision:data.revision});
+  $('trashDialog').close();
+  busy=false;
+  await load();
+  toast(remove?'Moved to recycle bin.':'Restored to '+(isOlder(row)?'Older applications.':'Recent applications.'),remove?()=>changeList(row,false):null);
+ }catch(e){
+  if(remove)$('trashError').textContent=e.message;
+  else toast(e.message);
+ }finally{
+  busy=false;
+  $('moveTrash').disabled=$('keepApplication').disabled=false;
+  if(pendingUpdate)syncInbox();
+ }
+}
+function isOlder(row){
+ return Date.parse(data.today)-Date.parse(applicationDay(row))>10*86400000;
+}
 function renderApplications(){
  const cards=$('cards');
+ const expanded=new Set([...cards.querySelectorAll('details[open]')].map(d=>d.dataset.id));
  cards.replaceChildren();
- for(const row of data.applications){
-  if($('filter').value && $('filter').value!==row.status)continue;
+ const bin=inboxPage==='bin',older=inboxPage==='older';
+ const old=data.applications.filter(isOlder);
+ const recent=data.applications.filter(row=>!isOlder(row));
+ const source=bin?binRows:older?old:recent;
+ $('listTitle').textContent=bin?'Recycle bin':older?'Older applications':'Applications';
+ $('listGuide').textContent=bin?'Permanently deleted 45 days after removal. Restore keeps the original status.':
+  older?'Requests submitted more than 10 days ago, Central Time.':'Requests submitted today and in the previous 10 days, Central Time.';
+ $('olderLink').hidden=!old.length||inboxPage!=='recent';
+ $('olderLink').textContent='Older applications ('+old.length+') →';
+ $('olderTab').hidden=!old.length&&!older;
+ $('olderTab').textContent='Older ('+old.length+')';
+ $('binCount').textContent=binRows.length;
+ $('recentTab').textContent='Recent ('+recent.length+')';
+ for(const link of $('inboxNav').children){
+  if(link.hash==='#'+inboxPage)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ $('expirySort').hidden=!bin;
+ const search=$('searchName').value.trim().toLowerCase();
+ const rows=source.filter(r=>(!$('filter').value||r.status===$('filter').value)&&
+   JSON.parse(r.performer).artist.toLowerCase().includes(search));
+ const order=$('order').value;
+ if(order==='asc'||order==='desc')rows.sort((a,b)=>(order==='asc'?1:-1)*(a.day+a.start).localeCompare(b.day+b.start));
+ if(order==='recent')rows.sort((a,b)=>b.submitted.localeCompare(a.submitted)||b.id-a.id);
+ $('rowCount').textContent=rows.length+' of '+source.length+' applications';
+ for(const row of rows){
   const artist=JSON.parse(row.performer);
   const card=element('article','');
-  if(unread && row.id>latest-unread)card.classList.add('fresh');
-  const title=element('div','','line');
-  title.append(element('h3',artist.artist),element('strong',row.status.toUpperCase()));
+  if(!bin && unread && row.id>latest-unread)card.classList.add('fresh');
+  const title=element('div','','cardTitle');
+  const identity=element('div','','actions');
+  identity.append(element('h3',artist.artist),element('strong',row.status.toUpperCase(),'badge '+row.status));
+  title.append(identity);
+  if(!bin){
+   const trash=button('',()=>askTrash(row,artist),'trash');
+   trash.innerHTML=binIcon;
+   trash.title='Move to recycle bin';
+   trash.setAttribute('aria-label','Move '+artist.artist+' to recycle bin');
+   title.append(trash);
+  }
   card.append(title,element('p',dateLabel(row.day)+' · '+clock(row.start)+' – '+clock(row.end)+' CT'),
     element('p',[(artist.size===1?'Solo artist':'Band of '+artist.size),artist.genre,'$'+artist.fee.toFixed(2)].filter(Boolean).join(' · ')),
-    element('p',[row.email,artist.phone].filter(Boolean).join(' · ')));
-  if(artist.video)card.append(element('p','Performance link — '+artist.video));
-  if(artist.notes)card.append(element('p',artist.notes));
+    element('small','Submitted '+dateLabel(applicationDay(row))));
+  const details=element('details','');
+  details.dataset.id=String(row.id);
+  details.open=expanded.has(details.dataset.id);
+  details.append(element('summary','Application details'),element('p',[row.email,artist.phone].filter(Boolean).join(' · ')));
+  if(artist.video)details.append(element('p','Performance link — '+artist.video));
+  if(artist.notes)details.append(element('p',artist.notes));
+  card.append(details);
   const controls=element('div','','actions');
+  if(bin){
+   const days=Math.ceil((row.expires-row.serverTime)/86400);
+   const expiry=new Date(row.expires*1000).toLocaleString('en-US',{timeZone:'America/Chicago',dateStyle:'medium',timeStyle:'short'});
+   controls.append(element('strong',days+' day'+(days===1?'':'s')+' left · Deletes '+expiry+' CT',days<=7?'decline':''),
+    button('↶ Restore',()=>changeList(row,false),'save'));
+   card.append(controls);
+   cards.append(card);
+   continue;
+  }
   if(row.status==='pending'){
    if(row.proposal){
     const state={accepted:'Artist accepted · awaiting approval',sent:'Suggested',sending:'Sending suggestion',failed:'Suggestion email unconfirmed',expired:'Suggestion expired'};
@@ -345,7 +489,7 @@ function renderApplications(){
   card.append(controls);
   cards.append(card);
  }
- if(!cards.children.length)cards.append(element('p','No applications to show.'));
+ if(!cards.children.length)cards.append(element('p',source.length?'No matching applications.':bin?'Your recycle bin is empty.':'No applications to show.'));
 }
 function offerTime(row,artist){
  const select=$('offerSlot');
@@ -544,6 +688,8 @@ function render(){
 }
 for(const id of tabs)$(id).onclick=()=>{
  if(!data || busy)return;
+ if(id==='requests')openList('recent');
+ history.replaceState(null,'',location.pathname+(id==='requests'?'#recent':''));
  tab=id;
  $('message').textContent='';
  render();
@@ -594,11 +740,15 @@ $('alert').onclick=()=>{
  unread=0;
  $('alert').hidden=true;
  $('filter').value='';
+ openList('recent');
+ history.replaceState(null,'',location.pathname+'#recent');
  tab='requests';
  render();
  navigator.clearAppBadge?.().catch(()=>{});
  window.scrollTo(0,0);
 };
+if(location.hash)routeInbox();
+if(!location.hash && tab==='requests')history.replaceState(null,'','#recent');
 </script>
 <script src="/app.js?v=__RELEASE__"></script>
 </html>

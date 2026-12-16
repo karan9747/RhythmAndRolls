@@ -11,7 +11,7 @@ registerHooks({load(url,ctx,next){
 }});
 const {default:worker}=await import('./worker.js');
 const db=new DatabaseSync(':memory:');
-for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
+for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
 const env={RELEASE:{id:'test'},RESEND_API_KEY:'test',PUSH_KEYS:'{}',DB:{
   prepare(sql){
     const stmt=db.prepare(sql);
@@ -184,3 +184,39 @@ assert.equal((await rule({kind:'shows',key:next,start:'18:00',end:'21:00',action
 assert.equal((await cancel(next)).status,200);
 assert.equal((await publicSlots())[next],undefined);
 console.log('Deleting one recurring date, custom override, approved show and restoration passed.');
+
+const trash=async id=>call('trash',{id,revision:(await info()).revision});
+const restoreRow=async id=>call('restore',{id,revision:(await info()).revision});
+const beforeBin=calls.length;
+assert.equal((await worker.fetch(new Request(origin+'/admin/inbox'),env)).status,401);
+assert.equal((await trash(2)).status,200);
+assert.equal((await trash(2)).status,409);
+assert.deepEqual((await publicSlots())[day],['19:00','22:00']);
+const recycled=(await info()).bin[0];
+assert.equal(recycled.id,2);
+assert.equal(recycled.expires-recycled.deleted,45*86400);
+assert.equal((await restoreRow(2)).status,200);
+assert.equal((await publicSlots())[day],undefined);
+assert.equal((await info()).applications.find(r=>r.id===2).mail,'sent');
+assert.equal((await trash(3)).status,200);
+assert.equal((await restoreRow(3)).status,200);
+assert.equal((await current()).mail,'sent');
+assert.equal((await trash(4)).status,200);
+assert.equal(calls.length,beforeBin);
+assert.equal((await apply({day:later,email:'newperson@example.org'})).status,201);
+assert.equal((await info()).applications[0].id,5);
+assert.equal((await restoreRow(4)).status,200);
+assert.equal((await trash(2)).status,200);
+db.prepare("INSERT INTO applications(day,start,end,email,performer,status) VALUES(?,'19:00','22:00','different@example.org','{}','approved')").run(day);
+assert.equal((await restoreRow(2)).status,409);
+assert.equal((await info()).bin[0].id,2);
+db.exec('UPDATE application_bin SET deleted=unixepoch()-45*86400+60');
+await worker.scheduled({},env);
+assert.equal((await info()).bin.length,1);
+db.exec('UPDATE application_bin SET deleted=unixepoch()-45*86400');
+assert.equal((await restoreRow(2)).status,409);
+assert.equal((await info()).bin.length,0);
+await worker.scheduled({},env);
+assert.equal(db.prepare('SELECT count(*) AS n FROM application_bin').get().n,0);
+assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
+console.log('Recycle, restore, email metadata, ID safety, reservation conflict and 45-day expiry passed.');
