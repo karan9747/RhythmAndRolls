@@ -35,8 +35,50 @@ button{cursor:pointer;font-weight:600}
 button:hover,button[aria-pressed=true],button.save{background:#153d32;color:white}
 header button{color:#153d32;background:#f5d17d}
 button:disabled{opacity:.5}
-button.announce:disabled{cursor:not-allowed;opacity:1;background:#f5f3ed;color:#606861}
-.announce small{display:block;font-size:12px;font-weight:400}
+button.announce{background:#f5d17d;color:#153d32;border-color:#ddb455}
+#studio{width:min(96vw,1100px);max-height:94dvh;padding:16px;overscroll-behavior:contain}
+#studio h2{font-size:clamp(20px,4vw,30px);margin:0}
+#studio .line{margin:12px 0}
+#studio h3{font-size:16px;margin:0}
+#studioHint{font-size:14px}
+#posterPreview{overflow:hidden;border-radius:10px}
+#posterError{color:#932718}
+.studioActions{position:sticky;bottom:-16px;padding:6px 0 14px;background:#faf6ec;z-index:1}
+.studioActions .actions{justify-content:flex-end}
+#gallery button:hover,#colors button:hover{color:#153d32;background:#f4efe2}
+#gallery,#colors{display:grid;gap:11px;grid-template-columns:repeat(5,minmax(0,1fr))}
+#gallery button,#colors button{position:relative;min-width:0;padding:4px;font-size:12px;line-height:1.25}
+#gallery button span{display:block;padding:7px 0 4px}
+#gallery svg{display:block;width:100%;border-radius:5px}
+#gallery button[aria-pressed=true],#colors button[aria-pressed=true]{outline:2px solid #144835;border-color:white;color:#153d32;background:#edf4ec}
+#gallery button[aria-pressed=true]:after{content:'✓';font-size:12px;position:absolute;right:7px;top:7px;background:#fff;border-radius:100%;width:19px;line-height:19px}
+#colors{grid-template-columns:repeat(5,minmax(0,1fr))}
+#colors .palette{display:flex;align-items:center;padding:10px;gap:9px;justify-content:center;font-size:13px}
+.swatch{display:flex}.swatch i{border:1px solid #fff;width:22px;height:22px;border-radius:50%;margin-left:-5px;box-shadow:0 0 0 1px #0001}
+#colors .palette{min-height:48px}
+@media(max-width:740px){
+ #colors .palette{min-height:68px;gap:6px;overflow-wrap:anywhere}
+ #colors .swatch{padding-left:5px}
+ #colors .swatch i{width:clamp(13px,4.2vw,19px);height:clamp(13px,4.2vw,19px)}
+}
+@media(max-width:355px){#colors .palette{font-size:10px}}
+#gallery button span{overflow-wrap:anywhere}
+@media(min-width:961px){
+ #gallery button{display:flex;align-items:center;gap:10px;font-size:13px}
+ #gallery svg{width:50%}
+ #gallery button[aria-pressed=true]:after{right:auto;left:8px}
+}
+@media(max-width:460px){#gallery button span{font-size:clamp(8px,2.25vw,10px)}}
+@media(max-width:960px){
+ #studio{padding:10px}
+ #gallery,#colors{gap:6px}
+ #colors .palette{flex-direction:column;font-size:11px;padding:6px 1px}
+ #gallery button{padding:2px;font-size:10px}
+ #gallery button[aria-pressed=true]:after{right:2px;top:2px}
+ .studioActions{bottom:-10px}
+ .studioActions button{font-size:13px}
+ #studio small{font-size:11px}
+}
 article,form{padding:18px;border-radius:12px;background:white;border:1px solid #ded8ca;margin-bottom:14px;overflow-wrap:anywhere}
 form{align-items:end;margin-top:18px}
 label,small{display:block;font-size:14px}
@@ -227,6 +269,19 @@ dialog input,dialog select,#login input{width:100%}
 <p role="alert" class="decline" id="deleteError"></p>
 <div class="actions"><button id="keepDate">Cancel</button><button id="confirmDelete" class="decline">Delete</button></div>
 </dialog>
+<dialog id="studio" aria-labelledby="studioTitle">
+ <div class="line"><h2 id="studioTitle">Approve and Announce</h2><button id="studioClose" aria-label="Close poster designer">✕</button></div>
+ <p id="studioHint"></p>
+ <div id="posterPreview"></div>
+ <div class="line"><h3>Poster design</h3><small id="designLabel"></small></div>
+ <div id="gallery"></div>
+ <div class="line"><h3>Color palette</h3><small id="colorLabel"></small></div>
+ <div id="colors"></div>
+ <div class="studioActions">
+ <p id="posterError" role="alert"></p>
+ <div class="actions"><button id="studioCancel">Cancel</button><button id="withdraw" class="decline">Remove poster</button><button class="save" id="publish">Approve and Announce</button></div>
+ </div>
+</dialog>
 <dialog id="proposal"  aria-labelledby="offerTitle">
 <h2 id="offerTitle">Suggest a new time</h2>
 <p id="artistInfo"></p>
@@ -240,6 +295,8 @@ dialog input,dialog select,#login input{width:100%}
 <dialog id="saved"  aria-labelledby="savedTitle">
 <div class="check" aria-hidden="true">✓</div><h2 id="savedTitle">Saved</h2><p id="savedDetail"></p>
 <button class="save" id="ok">Done</button></dialog></div>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap">
+<script defer src="https://rr-stage-preview.krk9747.workers.dev/lineup.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -350,8 +407,9 @@ async function load(path,body){
    $('deletion').close();
    $('editor').close();
    $('proposal').close();
-   $('savedTitle').textContent=body.action==='cancel'?'Date removed':body.action==='remove'?(body.kind==='shows'?'Weekly schedule restored':'Deleted'):path==='suggest'?(outcome.mail==='sent'?'Suggestion sent':'Delivery unconfirmed'):'Saved';
-   $('savedDetail').textContent=path==='suggest'?
+   $('studio').close();
+   $('savedTitle').textContent=path==='poster'?(body.poster?'Poster published':'Poster removed'):body.poster?'Approved and announced':body.action==='cancel'?'Date removed':body.action==='remove'?(body.kind==='shows'?'Weekly schedule restored':'Deleted'):path==='suggest'?(outcome.mail==='sent'?'Suggestion sent':'Delivery unconfirmed'):'Saved';
+   $('savedDetail').textContent=path==='poster'?'The homepage has been updated. The booking remains approved.':path==='suggest'?
      dateLabel(body.day)+' · '+clock(body.start)+' – '+clock(body.end)+' CT. '+(outcome.mail==='sent'?'Awaiting the artist’s response.':'Try sending the suggestion again.'):
      body.action==='cancel'?dateLabel(body.key)+' is no longer available on the booking page.':
      body.action==='remove'?dateLabel(body.key)+' now follows the weekly schedule.':path==='rule'?
@@ -372,7 +430,7 @@ async function load(path,body){
   render();
   if(!started)startUpdates();
  }catch(error){
-  const target=$('deletion').open?'deleteError':$('proposal').open?'offerError':$('editor').open?'editError':$('app').hidden?'loginError':'message';
+  const target=$('studio').open?'posterError':$('deletion').open?'deleteError':$('proposal').open?'offerError':$('editor').open?'editError':$('app').hidden?'loginError':'message';
   $(target).textContent=error.message;
   if($('app').hidden)showLogin();
  }finally{
@@ -589,19 +647,78 @@ function renderApplications(){
    controls.append(button(label,()=>{
     if(confirm(label+' '+artist.artist+' for '+dateLabel(row.day)+' and email '+row.email+'?'))load('decision',{id:row.id,status});
    },status==='approved'?'save':'decline'));
-   if(status==='approved'){
-    const announce=element('button','Approve and Announce','announce');
-    announce.type='button';
-    announce.disabled=true;
-    announce.append(element('small','Coming soon'));
-    controls.append(announce);
-   }
+   if(status==='approved' && row.day>data.today)
+    controls.append(button('Approve and Announce',()=>openStudio(row,artist),'announce'));
   }
+  if(row.status==='approved' && row.day>=data.today)
+   controls.append(button(row.design!=null?'Edit poster':'Announce',()=>openStudio(row,artist),'announce'));
   card.append(controls);
   cards.append(card);
  }
  if(!cards.children.length)cards.append(element('p',source.length?'No matching applications.':bin?'Your recycle bin is empty.':'No applications to show.'));
 }
+let drawPoster;
+function openStudio(row,artist){
+ const kit=window.venuePosters;
+ if(!kit){$('message').textContent='The poster designer could not load. Check your connection and reopen the app.';return}
+ const {designs,colors,palette,art}=kit;
+ const approved=row.status==='approved';
+ const posted=row.design!=null;
+ const draft={design:row.design??0,color:row.color??0};
+ const show={artist:artist.artist,genre:artist.genre,day:row.day,start:row.start,end:row.end};
+ const revision=data.revision;
+ const dialog=$('studio');
+ $('studioTitle').textContent=approved?'Homepage announcement':'Approve and Announce';
+ $('studioHint').textContent=approved?'Changes appear on the homepage. No new email will be sent.':
+  'Approval emails the artist and publishes this poster at the top of the homepage.';
+ $('publish').textContent=approved?(posted?'Update poster':'Publish poster'):'Approve and Announce';
+ $('withdraw').hidden=!posted;
+ $('posterError').textContent='';
+ dialog.showModal();
+ dialog.scrollTop=0;
+ drawPoster??=kit.mount($('posterPreview'));
+ function preview(){
+  drawPoster({...show,...draft});
+  $('designLabel').textContent=(draft.design+1)+' of '+designs.length+' · '+designs[draft.design];
+  $('colorLabel').textContent=(draft.color+1)+' of '+colors.length+' · '+colors[draft.color];
+  for(const [id,k] of [['gallery','design'],['colors','color']])
+   Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',draft[k]===i));
+ }
+ function thumbnails(){
+  const p=palette(draft.color,show);
+  $('gallery').replaceChildren(...designs.map((name,i)=>{
+   const b=button('',()=>{draft.design=i;preview()});
+   b.innerHTML=art(i,p,'thumb'+i);
+   b.append(element('span',name));
+   return b;
+  }));
+ }
+ thumbnails();
+ $('colors').replaceChildren(...colors.map((name,i)=>{
+  const b=button('',()=>{draft.color=i;thumbnails();preview()},'palette');
+  const swatch=element('span','','swatch');
+  for(const color of palette(i,show)){
+    const chip=element('i','');
+    chip.style.background=color;
+    swatch.append(chip);
+  }
+  b.append(swatch,name);
+  return b;
+ }));
+ preview();
+ async function save(poster){
+  if(busy)return;
+  if(revision!==data.revision){$('posterError').textContent='The schedule changed. Close this preview and refresh applications.';return}
+  $('publish').disabled=$('withdraw').disabled=true;
+  try{
+   await load(approved?'poster':'decision',{id:row.id,status:'approved',poster});
+  }finally{$('publish').disabled=$('withdraw').disabled=false}
+ }
+ $('publish').onclick=()=>save({...draft});
+ $('withdraw').onclick=()=>{if(confirm('Remove this poster from the homepage? The booking will stay approved.'))save(null)};
+}
+$('studioClose').onclick=$('studioCancel').onclick=()=>{if(!busy)$('studio').close()};
+$('studio').oncancel=e=>{if(busy)e.preventDefault()};
 function offerTime(row,artist){
  reportView('offer',row.id);
  const select=$('offerSlot');

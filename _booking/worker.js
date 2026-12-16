@@ -1,3 +1,4 @@
+import {posterQuery,validPoster,savePoster} from './posters.js';
 import {actorLabel,entry,logView,activityPage} from './activity.js';
 import {archive,restore,binQuery,purge} from './recycle.js';
 import {applicationsQuery,deliver,hash} from './mail.js';
@@ -163,7 +164,9 @@ export default {
       const {results}=await db.prepare(applicationsQuery).all();
       return reply(results);
     }
-    const today=central.format(new Date());
+    const now=new Date();
+    const today=central.format(now);
+    const localTime=now.toLocaleTimeString('en-GB',{timeZone:'America/Chicago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     if(path==='/admin/visitors' && request.method==='GET'){
       const {results}=await env.MENU_ANALYTICS.prepare(
         'SELECT day, visitors FROM daily_visitors ORDER BY day DESC'
@@ -174,7 +177,9 @@ export default {
     const readBookings=db.prepare(`SELECT day,start,end,json_extract(performer,'$.artist') AS artist,
       json_extract(performer,'$.genre') AS genre FROM applications WHERE status='approved' AND day>? ORDER BY day`).bind(today);
     const readHolds=db.prepare('SELECT day,release_ms FROM stage_holds WHERE day>? ORDER BY day').bind(today);
-    const [settings,bookings,holds]=await db.batch([readSettings,readBookings,readHolds]);
+    const queries=[readSettings,readBookings,readHolds];
+    if(path==='/schedule')queries.push(db.prepare(posterQuery).bind(today,today,localTime));
+    const [settings,bookings,holds,posters]=await db.batch(queries);
     const {revision,config:json,now_ms:serverTime}=settings.results[0];
     const config=JSON.parse(json);
     const slots=availability(config,today,new Set(bookings.results.map(row=>row.day)));
@@ -190,7 +195,7 @@ export default {
       for(const {day,start,end,artist,genre} of bookings.results){
         booked[day]={range:[start,end],artist,genre};
       }
-      return reply({today,slots,booked,cooling,serverTime,hours:config.hours});
+      return reply({today,slots,booked,cooling,serverTime,posters:posters.results,hours:config.hours});
     }
     if(request.method==='GET' && path==='/admin/data') {
       const {results}=await db.prepare(applicationsQuery).all();
@@ -272,6 +277,20 @@ export default {
       return reply({received:true,mail},201);
     }
     if(data.revision!==revision) return conflict();
+    if(path==='/admin/poster'){
+      const {id,poster}=data;
+      if(!Number.isSafeInteger(id) || (poster!==null && !validPoster(poster)))return fail('Invalid poster.');
+      const row=await db.prepare("SELECT day,end FROM applications WHERE id=? AND status='approved'").bind(id).first();
+      if(!row || (poster && (row.day<today || (row.day===today && row.end<=localTime))))return conflict();
+      const [result]=await db.batch([
+        db.prepare('UPDATE settings SET revision=revision+1 WHERE id=1 AND revision=?').bind(revision),
+        poster?savePoster(db,id,poster):db.prepare('DELETE FROM stage_posters WHERE application_id=? AND changes()=1').bind(id),
+        entry(db,auth.actor,'Applications',(poster?'Published':'Removed')+' homepage poster · '+row.day,id,true)
+      ]);
+      if(!result.meta.changes)return conflict();
+      announceSchedule(env,ctx);
+      return reply({saved:true});
+    }
     if(path==='/admin/trash' || path==='/admin/restore'){
       if(!Number.isSafeInteger(data.id))return fail('Invalid application.');
       const restoring=path==='/admin/restore';
@@ -378,6 +397,8 @@ export default {
         await entry(db,auth.actor,'Applications','Retried '+row.status+' email',row.id).run();
         return reply({saved:true,mail:await deliver(env,row,row.status,retry.delivery_key)});
       }
+      const poster=data.poster;
+      if(poster!==undefined && (data.status!=='approved' || !validPoster(poster)))return fail('Invalid poster.');
       if(row.status===data.status) return conflict();
       if(data.status==='approved' && !matches(slots[row.day],row)) return conflict();
       const key=crypto.randomUUID();
@@ -394,7 +415,8 @@ export default {
           (SELECT 1 FROM decision_mail WHERE delivery_key=?)`).bind(data.status,row.id,key),
         db.prepare(`UPDATE settings SET revision=revision+1 WHERE id=1 AND EXISTS
           (SELECT 1 FROM decision_mail WHERE delivery_key=?)`).bind(key),
-        entry(db,auth.actor,'Applications',(data.status==='approved'?'Approved':'Declined')+' · '+row.day+' '+row.start+'–'+row.end+' CT',row.id,true),
+        ...(poster?[savePoster(db,row.id,poster,key)]:[]),
+        entry(db,auth.actor,'Applications',(poster?'Approved and announced':data.status==='approved'?'Approved':'Declined')+' · '+row.day+' '+row.start+'–'+row.end+' CT',row.id,true),
         db.prepare(`DELETE FROM rebooking_links WHERE application_id=? AND EXISTS
           (SELECT 1 FROM decision_mail WHERE delivery_key=?)`).bind(row.id,key)
       ]);

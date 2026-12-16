@@ -40,10 +40,37 @@ export function watchSchedule(refresh,backupMs=60000){
   if(backupMs>5000)setInterval(()=>{if(socket?.readyState!==1)sync()},5000);
   connect();
 }
+const feature=document.createElement('section');
+feature.id='announcements';
+feature.setAttribute('aria-label','Announced performances');
+feature.style.cssText='position:relative;z-index:3';
+feature.hidden=true;
+let loading=false;
+let renderPosters, currentPosters=[],requestId=0;
+function showLineup(){
+  if(!currentPosters.length && !renderPosters)return;
+  if(!window.venuePosters){
+    if(loading)return;
+    loading=true;
+    const script=document.createElement('script');
+    script.src='https://rr-stage-preview.krk9747.workers.dev/lineup.js?v=1';
+    script.onerror=()=>{loading=false;script.remove()};
+    document.head.append(script);
+    return;
+  }
+  if(!feature.isConnected)document.querySelector('main#top')?.prepend(feature);
+  renderPosters??=window.venuePosters.homepage(feature);
+  renderPosters(currentPosters);
+}
+window.addEventListener('posters-ready',showLineup);
 async function updateHours(){
+  const request=++requestId;
   const response=await fetch('https://rr-stage-preview.krk9747.workers.dev/schedule',{cache:'no-store',signal:AbortSignal.timeout(8000)});
   if(!response.ok)return;
-  const {hours,today}=await response.json();
+  const {hours,today,posters=[]}=await response.json();
+  if(request!==requestId)return;
+  currentPosters=posters;
+  showLineup();
   const container=document.getElementById('venue-hours');
   const clock=t=>new Date('2000-01-01T'+t).toLocaleTimeString('en-US',{
     hour:'numeric',minute:t.endsWith(':00')?undefined:'2-digit'
@@ -75,5 +102,5 @@ async function updateHours(){
 }
 if(document.getElementById('venue-hours')){
   updateHours().catch(()=>{});
-  watchSchedule(updateHours);
+  watchSchedule(updateHours,30000);
 }

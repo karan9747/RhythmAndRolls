@@ -11,7 +11,7 @@ registerHooks({load(url,ctx,next){
 }});
 const {default:worker}=await import('./worker.js');
 const db=new DatabaseSync(':memory:');
-for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle','activity','holds'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
+for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle','activity','holds','posters'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
 const env={RELEASE:{id:'test'},RESEND_API_KEY:'test',PUSH_KEYS:'{}',DB:{
   prepare(sql){
     const stmt=db.prepare(sql);
@@ -41,12 +41,16 @@ const elapse=day=>db.prepare('UPDATE stage_holds SET release_ms=release_ms-12000
 const day=Object.keys(await (await worker.fetch(new Request(origin+'/schedule'),env)).json().then(r=>r.slots))[0];
 db.prepare("INSERT INTO applications(day,start,end,email,performer) VALUES(?,'19:00','22:00','test@example.org',?)")
   .run(day,JSON.stringify({artist:'A & <B>'}));
-const approve={id:1,status:'approved',revision:1};
+const approve={id:1,status:'approved',revision:1,poster:{design:24,color:23}};
+assert.equal((await call('decision',{...approve,poster:{design:25,color:0}})).status,400);
+assert.equal((await lineup()).posters.length,0);
 assert.equal((await (await call('decision',approve)).json()).mail,'sent');
 assert.equal((await call('decision',approve)).status,409);
 assert.equal((await call('decision',{...approve,revision:2})).status,409);
+assert.deepEqual((await lineup()).posters,[{artist:'A & <B>',genre:null,day,start:'19:00',end:'22:00',design:24,color:23}]);
 const decline={id:1,status:'declined',revision:2};
 assert.equal((await (await call('decision',decline)).json()).mail,'failed');
+assert.deepEqual((await lineup()).posters,[]);
 assert.equal((await (await call('applications')).json())[0].mail,'failed');
 assert.equal((await (await call('retry',{...decline,revision:3})).json()).mail,'sent');
 assert.equal((await call('retry',{...decline,revision:3})).status,409);
@@ -207,9 +211,18 @@ console.log('Deleting one recurring date, custom override, approved show and res
 const trash=async id=>call('trash',{id,revision:(await info()).revision});
 const restoreRow=async id=>call('restore',{id,revision:(await info()).revision});
 const beforeBin=calls.length;
+const publish=async poster=>call('poster',{id:2,poster,revision:(await info()).revision});
+assert.deepEqual((await lineup()).posters,[]);
+assert.equal((await publish({design:0,color:0})).status,200);
+assert.equal((await lineup()).posters.length,1);
+assert.equal((await publish(null)).status,200);
+assert.equal((await lineup()).posters.length,0);
+assert.equal((await publish({design:1,color:1})).status,200);
+assert.equal(calls.length,beforeBin);
 assert.equal((await worker.fetch(new Request(origin+'/admin/inbox'),env)).status,401);
 assert.equal((await trash(2)).status,200);
 assert.equal((await trash(2)).status,409);
+assert.deepEqual((await lineup()).posters,[]);
 assert.ok((await lineup()).cooling[day]);
 assert.equal((await publicSlots())[day],undefined);
 assert.equal((await apply({email:'during@example.org'})).status,409);

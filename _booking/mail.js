@@ -5,7 +5,7 @@ export async function hash(value){
   return [...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 
-export const applicationsQuery = `SELECT a.*, s.day AS proposedDay,s.start AS proposedStart,s.end AS proposedEnd,
+export const applicationsQuery = `SELECT a.*, p.design,p.color,s.day AS proposedDay,s.start AS proposedStart,s.end AS proposedEnd,
   CASE WHEN s.state='accepted' THEN 'accepted'
     WHEN s.expires<=unixepoch() THEN 'expired'
     WHEN s.state='sending' AND s.attempted<unixepoch()-90 THEN 'failed'
@@ -14,7 +14,7 @@ export const applicationsQuery = `SELECT a.*, s.day AS proposedDay,s.start AS pr
     CASE WHEN r.state='sending' AND r.attempted < unixepoch()-90 THEN 'failed' ELSE r.state END
   WHEN m.state='sending' AND m.attempted < unixepoch()-90 THEN 'failed'
   ELSE m.state END AS mail
-  FROM applications a LEFT JOIN suggestions s ON s.application_id=a.id LEFT JOIN decision_mail m ON m.application_id=a.id AND m.decision=a.status
+  FROM applications a LEFT JOIN stage_posters p ON p.application_id=a.id LEFT JOIN suggestions s ON s.application_id=a.id LEFT JOIN decision_mail m ON m.application_id=a.id AND m.decision=a.status
   LEFT JOIN receipt_mail r ON r.application_id=a.id
   ORDER BY a.id DESC`;
 
