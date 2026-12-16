@@ -124,7 +124,10 @@ function validatePerformer(data) {
   return {...result, size:data.size, fee:Number(data.fee)};
 }
 export default {
-  async scheduled(event,env){await purge(env.DB)},
+  async scheduled(event,env){
+    await purge(env.DB);
+    await env.DB.prepare("DELETE FROM stage_holds WHERE release_ms<=unixepoch('subsec')*1000").run();
+  },
   async fetch(request,env,ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
@@ -167,13 +170,28 @@ export default {
       ).all();
       return reply({today,days:results});
     }
-    const readSettings=db.prepare('SELECT * FROM settings WHERE id=1');
-    const readBookings=db.prepare("SELECT day,start,end FROM applications WHERE status='approved' AND day> ?").bind(today);
-    const [settings,bookings]=await db.batch([readSettings,readBookings]);
-    const {revision,config:json}=settings.results[0];
+    const readSettings=db.prepare("SELECT *,CAST(unixepoch('subsec')*1000 AS INTEGER) AS now_ms FROM settings WHERE id=1");
+    const readBookings=db.prepare(`SELECT day,start,end,json_extract(performer,'$.artist') AS artist,
+      json_extract(performer,'$.genre') AS genre FROM applications WHERE status='approved' AND day>? ORDER BY day`).bind(today);
+    const readHolds=db.prepare('SELECT day,release_ms FROM stage_holds WHERE day>? ORDER BY day').bind(today);
+    const [settings,bookings,holds]=await db.batch([readSettings,readBookings,readHolds]);
+    const {revision,config:json,now_ms:serverTime}=settings.results[0];
     const config=JSON.parse(json);
     const slots=availability(config,today,new Set(bookings.results.map(row=>row.day)));
-    if(request.method==='GET' && path==='/schedule') return reply({today,slots,hours:config.hours});
+    const cooling={};
+    for(const {day,release_ms} of holds.results){
+      if(release_ms>serverTime && slots[day]){
+        cooling[day]={range:slots[day],until:release_ms};
+        delete slots[day];
+      }
+    }
+    if(request.method==='GET' && path==='/schedule'){
+      const booked={};
+      for(const {day,start,end,artist,genre} of bookings.results){
+        booked[day]={range:[start,end],artist,genre};
+      }
+      return reply({today,slots,booked,cooling,serverTime,hours:config.hours});
+    }
     if(request.method==='GET' && path==='/admin/data') {
       const {results}=await db.prepare(applicationsQuery).all();
       return reply({config,revision,today,slots,bin:(await db.prepare(binQuery).all()).results,applications:results,pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
@@ -292,6 +310,7 @@ export default {
          !(/^[0-6]$/.test(key) || validDay(key))) return fail('Choose a weekday or a valid date.');
       const rules=config[kind];
       const original=data.original;
+      const priorTime=rules[original??key];
       if(original!==undefined){
         if(typeof original!=='string' || !validDay(original) || !validDay(key) || !Object.hasOwn(rules,original))return conflict();
         if(original!==key && Object.hasOwn(rules,key))return fail('That date already has a custom entry. Edit it directly.');
@@ -317,10 +336,15 @@ export default {
       if(bookings.results.some(row=>!matches(slotFor(config,row.day),row))) return fail('This conflicts with an approved show. Review that booking first.',409);
       const label=key.length===1?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][key]:key;
       const detail=action==='set'?start+'–'+end+' CT':action==='closed'?'Closed':action==='cancel'?'Removed opening':'Restored weekly schedule';
+      // A removed override can expose a recurring show. Hold that opening too.
+      const removed=original && original!==key ? original : action==='remove' ? key : null;
+      const hold=kind==='shows' && priorTime && removed && removed>today && slotFor(config,removed)
+        ? [db.prepare(`INSERT INTO stage_holds SELECT ?,CAST(unixepoch('subsec')*1000 AS INTEGER)+120000
+            WHERE changes()=1 ON CONFLICT(day) DO UPDATE SET release_ms=excluded.release_ms`).bind(removed)] : [];
       const [result]=await db.batch([db.prepare('UPDATE settings SET config=?,revision=revision+1 WHERE revision=?')
         .bind(JSON.stringify(config),revision),
         entry(db,auth.actor,'Schedule',(kind==='hours'?'Opening hours':'Stage dates')+' · '+
-          (original && original!==key?original+' → ':'')+label+' · '+detail,null,true)]);
+          (original && original!==key?original+' → ':'')+label+' · '+detail,null,true),...hold]);
       if(!result.meta.changes)return conflict();
       announceSchedule(env,ctx);
       return reply({saved:true});

@@ -11,7 +11,7 @@ registerHooks({load(url,ctx,next){
 }});
 const {default:worker}=await import('./worker.js');
 const db=new DatabaseSync(':memory:');
-for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle','activity'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
+for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle','activity','holds'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
 const env={RELEASE:{id:'test'},RESEND_API_KEY:'test',PUSH_KEYS:'{}',DB:{
   prepare(sql){
     const stmt=db.prepare(sql);
@@ -36,6 +36,8 @@ globalThis.fetch=async(url,options)=>{
   calls.push({url,key:options.headers['Idempotency-Key'],payload:JSON.parse(options.body)});
   return calls.length===2?new Response(null,{status:503}):Response.json({id:'simulated'});
 };
+const lineup=async()=> (await worker.fetch(new Request(origin+'/schedule'),env)).json();
+const elapse=day=>db.prepare('UPDATE stage_holds SET release_ms=release_ms-120001 WHERE day=?').run(day);
 const day=Object.keys(await (await worker.fetch(new Request(origin+'/schedule'),env)).json().then(r=>r.slots))[0];
 db.prepare("INSERT INTO applications(day,start,end,email,performer) VALUES(?,'19:00','22:00','test@example.org',?)")
   .run(day,JSON.stringify({artist:'A & <B>'}));
@@ -77,6 +79,12 @@ const apply=(fields)=>worker.fetch(new Request(origin+'/apply',{method:'POST',
 assert.equal((await apply({email:'TEST@example.org'})).status,409);
 assert.equal(calls.length,3);
 const other={email:'other@example.org'};
+const held=await lineup();
+assert.equal(held.slots[day],undefined);
+assert.equal(held.booked[day],undefined);
+assert.ok(Math.abs(held.cooling[day].until-held.serverTime-120000)<2000);
+assert.equal((await apply(other)).status,409);
+elapse(day);
 assert.equal((await (await apply(other)).json()).mail,'sent');
 assert.equal((await apply(other)).status,409);
 assert.equal(calls.length,4);
@@ -87,6 +95,7 @@ assert.equal((await call('decision',{id:2,status:'approved',revision:3})).status
 assert.equal((await apply({email:'new@example.org'})).status,409);
 const schedule=await (await worker.fetch(new Request(origin+'/schedule'),env)).json();
 assert.ok(!schedule.slots[day]);
+assert.deepEqual(schedule.booked[day],{artist:form.artist,genre:form.genre,range:['19:00','22:00']});
 const next=Object.keys(schedule.slots)[0];
 env.RESEND_API_KEY='';
 assert.equal((await (await apply({day:next})).json()).mail,'failed');
@@ -172,6 +181,10 @@ for(const kind of ['hours','shows']){
 }
 console.log('Suggestions, private acceptance, schedule edits, deletion and approved booking protections passed.');
 
+for(const date of [next,later]){
+ assert.ok((await lineup()).cooling[date]);
+ elapse(date);
+}
 const cancel=async key=>rule({kind:'shows',action:'cancel',key});
 assert.equal((await cancel(day)).status,409);
 assert.equal((await cancel(next)).status,200);
@@ -191,11 +204,15 @@ const beforeBin=calls.length;
 assert.equal((await worker.fetch(new Request(origin+'/admin/inbox'),env)).status,401);
 assert.equal((await trash(2)).status,200);
 assert.equal((await trash(2)).status,409);
-assert.deepEqual((await publicSlots())[day],['19:00','22:00']);
+assert.ok((await lineup()).cooling[day]);
+assert.equal((await publicSlots())[day],undefined);
+assert.equal((await apply({email:'during@example.org'})).status,409);
 const recycled=(await info()).bin[0];
 assert.equal(recycled.id,2);
 assert.equal(recycled.expires-recycled.deleted,45*86400);
 assert.equal((await restoreRow(2)).status,200);
+assert.equal((await lineup()).cooling[day],undefined);
+assert.equal((await lineup()).booked[day].artist,form.artist);
 assert.equal((await publicSlots())[day],undefined);
 assert.equal((await info()).applications.find(r=>r.id===2).mail,'sent');
 assert.equal((await trash(3)).status,200);

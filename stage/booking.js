@@ -1,3 +1,4 @@
+import {parseGenres,gradient} from './palettes.js';
 import {restoreGenres} from './genres.js?v=shared1';
 
 const $ = id => document.getElementById(id);
@@ -59,14 +60,68 @@ function announceOpening(day){
   selected?.focus({preventScroll:true});
  };
 }
-function render(preferred,requireChoice=needsChoice && !preferred){
+let booked={}, cooling={}, snapshot='', serverOffset=0, releaseTimer, clockTimer;
+function countdown(){
+ for(const node of $('dates').querySelectorAll('[data-until]')){
+   const seconds=Math.ceil((Number(node.dataset.until)-performance.now()-serverOffset)/1000);
+   node.textContent=seconds>0?'Reopens in '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Checking availability…';
+ }
+}
+function syncHolds(data){
+ clearTimeout(releaseTimer);
+ clearInterval(clockTimer);
+ const holds=Object.values(data.cooling||{});
+ if(!holds.length)return;
+ serverOffset=data.serverTime-performance.now();
+ clockTimer=setInterval(countdown,250);
+ const delay=Math.min(...holds.map(h=>h.until))-data.serverTime;
+ // A restore or closure may supersede the hold. Only the server can reopen it.
+ releaseTimer=setTimeout(()=>loadSlots(true),Math.max(50,delay+20));
+}
+function showPerformance(d,show,changed){
+ const tile=document.createElement('article');
+ tile.className='slot booked'+(changed?' changed':'');
+ tile.dataset.date=key(d);
+ tile.innerHTML='<span class="date"><small></small><b></b></span><span class="info"><strong class="artist"></strong><span class="time"></span><span class="music"></span></span>';
+ tile.querySelector('small').textContent=format(d,{month:'short'}).toUpperCase();
+ tile.querySelector('b').textContent=d.getDate();
+ tile.querySelector('.time').textContent=format(d,{weekday:'long'})+' · '+show.range.map(clock).join(' – ');
+ const title=tile.querySelector('.artist'), music=tile.querySelector('.music');
+ if(show.until){
+   tile.classList.add('cooling');
+   title.textContent='Temporarily held';
+   music.dataset.until=show.until;
+ }else{
+   const {chosen}=parseGenres(show.genre||'');
+   tile.style.background=chosen.length?gradient(chosen.map(g=>g[1])):'#123d31';
+   tile.style.setProperty('--light',chosen.at(-1)?.[2]||'#f5d17d');
+   title.textContent=show.artist;
+   music.textContent=(show.genre||'').split(/,\s*/).join(' · ');
+   tile.insertAdjacentHTML('beforeend','<span class="badge"><svg aria-hidden="true" width="11" height="13" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="7" width="10" height="8" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>BOOKED</span><span aria-hidden="true" class="wave"></span>');
+   for(const height of [6,12,8,23,14,35,25,16,42,67,34,45,25,56,73,40,19,32,55,78,40,60,29,12]){
+     const bar=document.createElement('i');
+     bar.style.height=height+'%';
+     tile.lastElementChild.append(bar);
+   }
+ }
+ $('dates').append(tile);
+}
+function render(preferred,requireChoice=needsChoice && !preferred,changed=null){
+ const scroll=$('dates').scrollTop;
+ const focused=document.activeElement?.dataset.date;
  $('month').textContent = format(month,{month:'long',year:'numeric'});
  $('prev').disabled = month <= today;
  $('next').disabled = month >= lastMonth;
  $('dates').replaceChildren();
  selected = null;
  for(let d=new Date(month);d.getMonth()===month.getMonth();d.setDate(d.getDate()+1)){
-   const slot = slots[key(d)];
+   const day=key(d);
+   const show=booked[day]||cooling[day];
+   if(show && d>today){
+     showPerformance(d,show,changed?.has(day));
+     continue;
+   }
+   const slot = slots[day];
    if(!slot || d<=today) continue;
    const [start,end] = slot;
    const duration = (mins(end)-mins(start)+1440)%1440;
@@ -75,7 +130,7 @@ function render(preferred,requireChoice=needsChoice && !preferred){
    const time = clock(start)+' – '+clock(end);
    const label = format(d,{weekday:'long',month:'short',day:'numeric'})+' · '+time+' CT';
    const button = document.createElement('button');
-   button.className = 'slot';
+   button.className = changed?.has(day)?'slot changed':'slot';
    button.dataset.date = key(d);
    button.innerHTML = '<span class="date"><small>'+format(d,{month:'short'}).toUpperCase()+'</small><b>'+d.getDate()+'</b></span><span>'+format(d,{weekday:'long'})+'<span class="time">'+time+' · '+length+'</span></span><span class="radio"></span>';
    button.setAttribute('aria-pressed','false');
@@ -91,17 +146,22 @@ function render(preferred,requireChoice=needsChoice && !preferred){
    };
    $('dates').append(button);
  }
- const initial = Array.from($('dates').children).find(b=>b.dataset.date===preferred) || $('dates').firstElementChild;
+ countdown();
+ const options=Array.from($('dates').querySelectorAll('button.slot'));
+ const initial=options.find(b=>b.dataset.date===preferred)||options[0];
+ if(!$('dates').childElementCount)$('dates').textContent='No openings this month. Try another month.';
+ $('dates').scrollTop=changed?scroll:0;
+ if(changed && focused)options.find(b=>b.dataset.date===focused)?.focus({preventScroll:true});
  $('submit').disabled = !initial || requireChoice;
  if(requireChoice){
    $('choice').textContent='Choose an available time.';
    $('scheduleNotice').textContent='Your selected time is no longer available. Please choose another opening. Your details are saved on this page.';
    $('scheduleNotice').hidden=false;
-   if(!initial)$('dates').textContent='No openings this month. Try the next month.';
+
    return;
  }
- if(initial){ initial.click(); $('dates').scrollTop=initial.offsetTop-$('dates').firstElementChild.offsetTop; }
- else { $('dates').textContent='No openings this month. Try the next month.'; $('choice').textContent='Choose an available date.'; }
+ if(initial){ initial.click(); if(!changed && preferred)$('dates').scrollTop=initial.offsetTop-$('dates').firstElementChild.offsetTop; }
+ else { $('choice').textContent='Choose an available date.'; }
 }
 $('prev').onclick=()=>{month.setMonth(month.getMonth()-1);render()};
 $('next').onclick=()=>{month.setMonth(month.getMonth()+1);render()};
@@ -159,12 +219,21 @@ async function loadSlots(background=false) {
     for(const [day,slot] of Object.entries(slots)){
       if(excluded.has([day,...slot].join(',')))delete slots[day];
     }
-    if(background && previous && today && key(today)===data.today && JSON.stringify(previous)===JSON.stringify(slots))return;
+    syncHolds(data);
+    const next=JSON.stringify([data.today,slots,data.booked,data.cooling]);
+    if(background && next===snapshot)return;
+    snapshot=next;
+    const before={...previous,...booked,...cooling};
+    booked=data.booked||{};
+    cooling=data.cooling||{};
+    const after={...slots,...booked,...cooling};
+    const changed=background && previous ? new Set(Object.keys(after).filter(day=>
+      JSON.stringify(before[day])!==JSON.stringify(after[day]))) : null;
     if(skip && /^\d{4}-\d\d-\d\d,\d\d:\d\d,\d\d:\d\d$/.test(skip)){
       $('returning').hidden=false;
     }
     today=new Date(data.today+'T00:00');
-    const first=Object.keys(slots).sort()[0] || data.today;
+    const first=Object.keys(after).sort()[0] || data.today;
     if(!background || !month || key(month).slice(0,7)<data.today.slice(0,7))month=new Date(first.slice(0,7)+'-01T00:00');
     lastMonth=new Date(today);
     lastMonth.setDate(lastMonth.getDate()+366);
@@ -175,13 +244,13 @@ async function loadSlots(background=false) {
     if(lost){
       needsChoice=true;
       $('chooseAgain').hidden=false;
-      $('removedTime').textContent=duplicate?'This time is unavailable for this application.':'The venue admin removed your selected time.';
+      $('removedTime').textContent=booked[chosen]?'Another performance was just confirmed for this time.':duplicate?'This time is unavailable for this application.':'The venue admin removed your selected time.';
       $('lostSlot').textContent=slotLabel(chosen,previous[chosen]).replace(' · ','\n')+' CT';
     }
-    render(chosen,needsChoice);
+    render(chosen,needsChoice,changed);
     if(lost && !document.querySelector('dialog[open]'))showPicker();
     else if($('replacement').open)refreshPicker();
-    if(!Object.keys(slots).length) {
+    if(!Object.keys(after).length) {
       $('dates').textContent='No dates are available right now. Please check back later.';
       $('next').disabled=true;
     }

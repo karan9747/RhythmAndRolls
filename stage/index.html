@@ -97,6 +97,34 @@ footer{align-items:start;flex-wrap:wrap}
  #replacement[open]{animation:revealSlot .22s ease-out}
  @keyframes revealSlot{from{opacity:0;transform:translateY(12px)}}
 }
+
+#dates{max-height:520px;grid-template-columns:minmax(0,1fr)}
+main.wrap>section{min-width:0}
+.booked{color:white;border:none;position:relative;overflow:hidden;isolation:isolate}
+.booked .date,.music{color:var(--light)}
+.booked .date{border-color:#ffffff78}
+.booked .info{min-width:0;overflow-wrap:anywhere;flex:1}
+.artist{display:block;font-size:19px;line-height:1.2}
+.music{display:block;font-size:13px;font-weight:bold;margin-top:4px}
+.badge{display:flex;align-items:center;gap:5px;letter-spacing:1px;font-size:10px;font-weight:bold;border:1px solid #ffffff66;padding:4px 9px;border-radius:18px;background:#0002}
+.wave{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;gap:4px;z-index:-1;opacity:.09}
+.wave i{width:3px;border-radius:4px;background:white}
+.slot .date{font-weight:bold}
+
+.cooling{background:#fff3d7;color:#563b10;border-color:#dbba75}
+.cooling .music{color:#73501a;font-variant-numeric:tabular-nums}
+@media(max-width:1000px){
+ .booked{padding:14px 12px;gap:12px}.booked .date{min-width:44px}
+ .artist{font-size:17px}.badge{padding:4px 6px;letter-spacing:.6px;font-size:9px}.slot .radio{flex-shrink:0}
+}
+@media(max-width:480px),(min-width:801px) and (max-width:940px){
+ .booked .badge{position:absolute;top:13px;right:10px}.artist{padding-right:74px;min-height:24px}
+ .cooling .artist{padding-right:0}.booked .time{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .slot.changed{animation:slotChange .52s ease-out}
+ @keyframes slotChange{from{opacity:.25;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+}
 </style>
 <link rel="stylesheet" href="genres.css">
 <link rel="stylesheet" href="/venue.css">
@@ -104,7 +132,7 @@ footer{align-items:start;flex-wrap:wrap}
 <header class="hero"><div class="wrap"><div class="eyebrow">Old Town Helena, Alabama</div><h1>Book the <em>stage.</em></h1><p>We welcome solo and band performances. Pick a night and tell us what you’d bring to Rhythm &amp; Rails.</p></div></header>
 <main class="wrap">
 <section><h2><span>1</span>Choose a date</h2>
-<p class="hint" id="returning" role="status" hidden>Choose another opening. Your previous slot and booked shows are excluded.</p>
+<p class="hint" id="returning" role="status" hidden>Choose another opening. Your previous slot is excluded. Booked shows cannot be selected.</p>
 <div class="month"><strong id="month"></strong><div class="tabs"><button id="prev" disabled aria-label="Previous month">‹</button><button id="next" disabled aria-label="Next month">›</button></div></div>
 <button id="newOpening" hidden></button><p id="scheduleNotice" role="status" hidden></p><div id="dates">Loading dates…</div><p class="hint">All times are Central. Each slot covers the full show, including breaks.</p>
 <details><summary>Performer checklist</summary><p>Include a live recording if you have one. List your instruments, vocal mics, monitor needs and any gear you’ll bring.</p><p>Confirm load-in, soundcheck, equipment and payment with the venue before announcing a show.</p></details>
@@ -151,5 +179,5 @@ footer{align-items:start;flex-wrap:wrap}
 <button id="later">Keep filling out my application</button>
 </dialog>
 <dialog id="done"><div class="row"><h3>Request received</h3><button class="close" aria-label="Close">×</button></div><p id="summary"></p><p id="receipt"></p><p>Please wait for approval before announcing your show.</p></dialog>
-<script type="module" src="booking.js?v=live2"></script>
+<script type="module" src="booking.js?v=lineup1"></script>
 </html>
