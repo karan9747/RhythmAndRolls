@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Live music · Rhythm &amp; Rails</title>
+<link rel="icon" href="../rhythm-rails-logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&amp;display=swap"><link rel="stylesheet" href="shows.css">
+<script type="module" src="shows.js"></script>
+<body class="single">
+<header>
+<a href="/holiday.html" class="home" aria-label="Back to Rhythm and Rails homepage"><img src="../rhythm-rails-logo.png" alt="">Rhythm &amp; Rails</a>
+<div class="heading">Upcoming events</div>
+<button id="browse" disabled aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 5H21M3 12H21M3 19H21"/></svg>Lineup</button>
+</header>
+<main id="deck" aria-label="Upcoming performances" aria-roledescription="carousel"></main>
+<section id="empty" role="status"><img src="../rhythm-rails-logo.png" alt=""><h1 id="message">Loading shows…</h1><p>New announcements appear here automatically.</p><a href="/holiday.html">← Back to Rhythm &amp; Rails</a></section>
+<footer>
+<button id="prev" aria-label="Previous show"><svg viewBox="0 0 24 24"><path d="M20 12H4m7 -7-7 7 7 7"/></svg></button>
+<div id="progress"></div>
+<button id="next" aria-label="Next show"><svg viewBox="0 0 24 24"><path d="M4 12H20m-7 -7 7 7-7 7"/></svg></button>
+<div class="soon"><span>Up next</span><b id="upnext"></b></div>
+<span class="demo">Old Town Helena</span>
+</footer>
+<div id="announce" class="sr" aria-live="polite"></div>
+<dialog id="list"><div class="top"><h2>Upcoming shows</h2><button id="close" aria-label="Close lineup">×</button></div><div id="items"></div></dialog>
+</body></html>
