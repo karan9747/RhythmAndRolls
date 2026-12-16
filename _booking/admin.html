@@ -35,6 +35,8 @@ button{cursor:pointer;font-weight:600}
 button:hover,button[aria-pressed=true],button.save{background:#153d32;color:white}
 header button{color:#153d32;background:#f5d17d}
 button:disabled{opacity:.5}
+button.announce:disabled{cursor:not-allowed;opacity:1;background:#f5f3ed;color:#606861}
+.announce small{display:block;font-size:12px;font-weight:400}
 article,form{padding:18px;border-radius:12px;background:white;border:1px solid #ded8ca;margin-bottom:14px;overflow-wrap:anywhere}
 form{align-items:end;margin-top:18px}
 label,small{display:block;font-size:14px}
@@ -587,6 +589,13 @@ function renderApplications(){
    controls.append(button(label,()=>{
     if(confirm(label+' '+artist.artist+' for '+dateLabel(row.day)+' and email '+row.email+'?'))load('decision',{id:row.id,status});
    },status==='approved'?'save':'decline'));
+   if(status==='approved'){
+    const announce=element('button','Approve and Announce','announce');
+    announce.type='button';
+    announce.disabled=true;
+    announce.append(element('small','Coming soon'));
+    controls.append(announce);
+   }
   }
   card.append(controls);
   cards.append(card);
