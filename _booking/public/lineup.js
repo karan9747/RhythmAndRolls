@@ -267,7 +267,7 @@ function mount(host){
   banner.querySelector('.name').textContent=artist;
   banner.querySelector('.genres').textContent=(genre||'Live music').split(/,\s*/).join('　✦　');
   const when=banner.querySelectorAll('.timing span');
-  when[0].textContent=date(day,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  when[0].textContent=show.isToday?'Today':date(day,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
   when[1].textContent=clock(start)+' – '+clock(end)+' CT';
   fit();
  };

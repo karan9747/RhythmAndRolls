@@ -108,6 +108,13 @@ main.wrap>section{min-width:0}
 .music{display:block;font-size:13px;font-weight:bold;margin-top:4px}
 .badge{display:flex;align-items:center;gap:5px;letter-spacing:1px;font-size:10px;font-weight:bold;border:1px solid #ffffff66;padding:4px 9px;border-radius:18px;background:#0002}
 .wave{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;gap:4px;z-index:-1;opacity:.09}
+.booked .date.today{font:700 17px/1.3 Oswald,sans-serif;text-transform:uppercase;padding:9px 7px 9px 0}
+.badge.live{background:#230810cc;white-space:nowrap;flex-shrink:0;gap:7px}
+.badge.live:before{content:'';width:8px;height:8px;background:#ff394e;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ .badge.live:before{animation:livePulse 1.45s ease-out infinite}
+ @keyframes livePulse{0%{box-shadow:0 0 0 0 #ff394ecc}80%,100%{box-shadow:0 0 0 6px #ff394e00}}
+}
 .wave i{width:3px;border-radius:4px;background:white}
 .slot .date{font-weight:bold}
 
@@ -118,7 +125,7 @@ main.wrap>section{min-width:0}
  .artist{font-size:17px}.badge{padding:4px 6px;letter-spacing:.6px;font-size:9px}.slot .radio{flex-shrink:0}
 }
 @media(max-width:480px),(min-width:801px) and (max-width:940px){
- .booked .badge{position:absolute;top:13px;right:10px}.artist{padding-right:74px;min-height:24px}
+ .booked .badge{position:absolute;top:13px;right:10px}.artist{padding-right:88px;min-height:24px}
  .cooling .artist{padding-right:0}.booked .time{font-size:13px}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -179,5 +186,5 @@ main.wrap>section{min-width:0}
 <button id="later">Keep filling out my application</button>
 </dialog>
 <dialog id="done"><div class="row"><h3>Request received</h3><button class="close" aria-label="Close">×</button></div><p id="summary"></p><p id="receipt"></p><p>Please wait for approval before announcing your show.</p></dialog>
-<script type="module" src="booking.js?v=sameday1"></script>
+<script type="module" src="booking.js?v=livebadge1"></script>
 </html>

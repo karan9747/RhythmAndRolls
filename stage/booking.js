@@ -78,6 +78,16 @@ function syncHolds(data){
  // A restore or closure may supersede the hold. Only the server can reopen it.
  releaseTimer=setTimeout(()=>loadSlots(true),Math.max(50,delay+20));
 }
+// Refresh at the venue's start and end minute, even between normal schedule checks.
+let boundaryTimer;
+function syncPerformance(data){
+ clearTimeout(boundaryTimer);
+ const show=data.booked?.[data.today];
+ if(!show || !data.localTime || !Number.isFinite(data.serverTime))return;
+ const boundary=show.range[show.live?1:0];
+ const delay=(mins(boundary)-mins(data.localTime))*60000-data.serverTime%60000;
+ if(delay>0 && delay<=60000)boundaryTimer=setTimeout(()=>loadSlots(true),delay+50);
+}
 function showPerformance(d,show,changed){
  const tile=document.createElement('article');
  tile.className='slot booked'+(changed?' changed':'');
@@ -85,6 +95,11 @@ function showPerformance(d,show,changed){
  tile.innerHTML='<span class="date"><small></small><b></b></span><span class="info"><strong class="artist"></strong><span class="time"></span><span class="music"></span></span>';
  tile.querySelector('small').textContent=format(d,{month:'short'}).toUpperCase();
  tile.querySelector('b').textContent=d.getDate();
+ if(key(d)===key(today)){
+   const stamp=tile.querySelector('.date');
+   stamp.classList.add('today');
+   stamp.textContent='Today';
+ }
  tile.querySelector('.time').textContent=format(d,{weekday:'long'})+' · '+show.range.map(clock).join(' – ');
  const title=tile.querySelector('.artist'), music=tile.querySelector('.music');
  if(show.until){
@@ -98,6 +113,12 @@ function showPerformance(d,show,changed){
    title.textContent=show.artist;
    music.textContent=(show.genre||'').split(/,\s*/).join(' · ');
    tile.insertAdjacentHTML('beforeend','<span class="badge"><svg aria-hidden="true" width="11" height="13" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="7" width="10" height="8" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>BOOKED</span><span aria-hidden="true" class="wave"></span>');
+   if(show.live){
+     const badge=tile.querySelector('.badge');
+     badge.classList.add('live');
+     badge.textContent='LIVE NOW';
+     badge.setAttribute('role','status');
+   }
    for(const height of [6,12,8,23,14,35,25,16,42,67,34,45,25,56,73,40,19,32,55,78,40,60,29,12]){
      const bar=document.createElement('i');
      bar.style.height=height+'%';
@@ -220,6 +241,7 @@ async function loadSlots(background=false) {
       if(excluded.has([day,...slot].join(',')))delete slots[day];
     }
     syncHolds(data);
+    syncPerformance(data);
     const next=JSON.stringify([data.today,slots,data.booked,data.cooling]);
     if(background && next===snapshot)return;
     snapshot=next;

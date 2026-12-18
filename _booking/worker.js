@@ -194,9 +194,9 @@ export default {
       const booked={};
       for(const {day,start,end,artist,genre} of bookings.results){
         if(day===today && end<=localTime)continue;
-        booked[day]={range:[start,end],artist,genre};
+        booked[day]={range:[start,end],artist,genre,live:day===today && start<=localTime};
       }
-      return reply({today,localTime,slots,booked,cooling,serverTime,posters:posters.results,hours:config.hours});
+      return reply({today,localTime,slots,booked,cooling,serverTime,posters:posters.results.map(show=>({...show,isToday:show.day===today})),hours:config.hours});
     }
     if(request.method==='GET' && path==='/admin/data') {
       const {results}=await db.prepare(applicationsQuery).all();
