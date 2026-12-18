@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {historyQuery,requestHistory} from './activity.js';
+
+test('request history includes retained bin records, excludes expired records and unrelated actions',()=>{
+ const db=new DatabaseSync(':memory:');
+ db.exec(`CREATE TABLE applications(id INTEGER PRIMARY KEY,day TEXT,start TEXT,end TEXT);
+ CREATE TABLE application_bin(id INTEGER PRIMARY KEY,deleted INTEGER);`);
+ db.exec(readFileSync(new URL('activity.sql',import.meta.url),'utf8'));
+ db.exec(`INSERT INTO applications VALUES(1,'2026-12-18','18:00','21:00');
+ INSERT INTO application_bin VALUES(2,unixepoch()),(3,unixepoch()-45*86400);`);
+ const add=db.prepare("INSERT INTO activity_log(actor,category,application_id,action) VALUES('Admin','Applications',?,?)");
+ add.run(1,'Accepted suggested time · 2026-12-19 19:00–22:00 CT');
+ add.run(1,'Approved and announced · 2026-12-19 19:00–22:00 CT');
+ add.run(1,'Retried approved email');
+ add.run(1,'Moved approved application to recycle bin');
+ add.run(1,'Restored approved application');
+ add.run(2,'Declined · 2026-12-18 18:00–21:00 CT');
+ add.run(2,'Moved declined application to recycle bin');
+ add.run(3,'Moved pending application to recycle bin');
+ const history=requestHistory(db.prepare(historyQuery).all());
+ assert.deepEqual(history[1].map(e=>e.kind),['Incoming','Rescheduled','Accepted','Deleted','Restored']);
+ assert.equal(history[1][0].day,'2026-12-18');
+ assert.equal(history[1][2].start,'19:00');
+ assert.deepEqual(history[2].map(e=>e.kind),['Rejected','Deleted']);
+ assert.equal(history[3],undefined);
+ db.close();
+});

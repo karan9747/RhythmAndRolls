@@ -181,6 +181,11 @@ dialog input,dialog select,#login input{width:100%}
 #logItems li>span{font-size:14px}
 #moreLog{width:100%}
 @media(max-width:480px){#activity{padding:0 14px 16px}#activity .actions{gap:6px}#activity .actions>*{padding:8px;font-size:14px}}
+#eventBtn[aria-pressed=true]{background:white;color:#123d31;border-color:white}
+#appFooter #logButton{margin-left:auto;color:#f5d17d;background:transparent}
+#appFooter #logButton:hover{background:#255649}
+#app>main:has(#eventPage:not([hidden]))>nav,#app>main:has(#eventPage:not([hidden]))>#notificationSetup{display:none}
+@media(max-width:650px){header .wrap>.line{width:100%;gap:6px}header .wrap>.line button{flex:1;padding:10px 3px;font-size:14px}#appFooter .line{gap:6px}}
 </style>
 <section id="gate">
 <img src="/icon-192.png?v=rrhelena1" alt="" width="64" height="64">
@@ -197,7 +202,7 @@ dialog input,dialog select,#login input{width:100%}
 <button class="save">Sign in</button><span role="alert" id="loginError"></span>
 </form></section>
 <div id="app" hidden>
-<header><div class="wrap"><h1><img src="/icon-192.png?v=rrhelena1" width="36" height="36" alt="">Rhythm &amp; Rails · Venue admin</h1><div class="line"><button id="reload">Refresh</button><button id="logButton" aria-haspopup="dialog">Log</button><button id="logout">Sign out</button></div></div>
+<header><div class="wrap"><h1><img src="/icon-192.png?v=rrhelena1" width="36" height="36" alt="">Rhythm &amp; Rails · Venue admin</h1><div class="line"><button id="reload">Refresh</button><button id="eventBtn" aria-pressed="false">Event log</button><button id="logout">Sign out</button></div></div>
 <div class="wrap" role="status" aria-live="polite"><button id="alert" hidden></button></div></header>
 <dialog id="activity" aria-labelledby="logTitle">
 <div class="line"><h2 id="logTitle">Activity log</h2><button id="closeLog">Close</button></div>
@@ -211,6 +216,83 @@ dialog input,dialog select,#login input{width:100%}
 <main class="wrap">
 <div id="notificationSetup" class="line"><span id="pushStatus" role="status"></span><button id="enable" hidden>Enable notifications</button><button id="testPush" hidden>Test notification</button></div>
 <nav><button id="requests">Applications</button><button id="shows">Stage dates</button><button id="hours">Open hours</button><button id="visitors">Daily visitors</button><button id="performers">Past performers</button></nav>
+<section id="eventPage" hidden></section>
+<template id="eventTemplate"><style>
+*{box-sizing:border-box}
+h1{font-size:22px;margin:0}h2{font:700 32px Georgia;margin:24px 0 10px}
+button,select,input{font:inherit;border:1px solid #cbc8bd;border-radius:7px;padding:10px;background:#fffdf9;color:inherit;max-width:100%}
+button{cursor:pointer;font-weight:600}
+button:hover,button[aria-pressed=true],button.save{background:#153d32;color:white}
+#heading{margin:22px 0 4px;font-size:36px}
+.muted{font-size:14px;color:#526960}
+.tools,.filters,.meta,.artist,.entry,.money,.right{display:flex;align-items:center;gap:10px}
+.tools{margin:20px 0 16px;flex-wrap:wrap}
+.filters{gap:5px;flex-wrap:wrap}
+.filters button{font-size:14px;padding:10px 13px;border-radius:22px}
+.filters span{margin-left:6px;opacity:.8}
+[aria-pressed=true] span{color:#ffe098}
+.tools input{flex:1;min-width:180px;margin:0;font-size:15px;height:44px}
+.tools select{margin:0;width:auto;font-size:14px}
+h3.day{display:flex;align-items:center;gap:15px;margin:23px 0 10px;font-size:14px}
+.day:after{content:'';height:1px;background:#dbd7c9;flex:1}
+details.record{background:white;border-radius:13px;border:1px solid #dedbce;margin-bottom:10px;overflow:hidden}
+.record summary{display:block;padding:16px 20px;cursor:pointer;list-style:none}
+.record summary::-webkit-details-marker{display:none}
+.record summary:hover{background:#fffdf7}
+.entry{justify-content:space-between;gap:18px}
+.artist{font-weight:700;font-size:20px;line-height:1.25;margin:7px 0 6px;overflow-wrap:anywhere}
+.meta{font-size:13px;color:#627169;flex-wrap:wrap;gap:6px 12px}
+.pill{border-radius:20px;font-size:12px;font-weight:750;padding:4px 10px;display:inline-flex;align-items:center;gap:6px}
+.pill svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.Incoming{background:#e5effe;color:#224d8d}
+.Accepted{background:#dbf3e2;color:#125539}
+.Rejected{background:#fae7e5;color:#97382d}
+.when{font-size:14px;line-height:1.6;color:#314f44}
+.right{gap:22px}
+.money{flex-direction:column;gap:2px;align-items:end;white-space:nowrap}
+.money b{font:700 26px Georgia}
+.money small{font-size:12px}
+.arrow{font-size:20px;transition:transform .2s}
+details[open] .arrow{transform:rotate(90deg)}
+.extra{padding:16px 20px;background:#fcfaf4;border-top:1px solid #e6e1d3;display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:14px}
+.extra b{display:block;margin-bottom:6px}
+.extra p{margin:4px 0}
+#feedback{font-size:14px;color:#306644}
+@media(max-width:650px){
+ #heading{font-size:30px;margin-top:16px}
+ .tools{display:grid;grid-template-columns:1fr auto;gap:10px;margin:14px 0}
+ .filters{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr 1fr 1fr}
+ .filters button{font-size:12px;padding:9px 6px}
+ .filters span{margin-left:3px}
+ .tools input{width:100%;min-width:0;font-size:16px}
+ .tools select{font-size:13px;height:44px}
+ .record summary{padding:14px}
+ .entry{display:block;position:relative}
+ .right{position:absolute;top:0;right:0;gap:8px}
+ .money b{font-size:20px}.money small{font-size:11px}
+ .artist{font-size:18px;margin:9px 0;padding-right:78px}
+ .meta{font-size:12px;gap:5px}.meta time{font-size:12px}
+ .when{font-size:13px}
+ .extra{grid-template-columns:1fr;gap:12px;padding:14px}
+}
+@media(max-width:365px){.filters span{display:none}.meta time{font-size:11px}.filters button{font-size:11px}}
+.Deleted{color:#594978;background:#eee8f9}
+#backApps{margin-top:16px;background:none;border:0;padding:8px 0;color:#153d32;font-size:14px}
+#backApps:hover{text-decoration:underline}
+#heading{margin-top:4px}
+@media(max-width:650px){.filters{grid-template-columns:auto repeat(4,1fr);gap:3px}.filters button{padding:10px 3px;font-size:12px}.filters span{display:none}}
+@media(max-width:365px){.filters button{font-size:11px}}
+.extra{overflow-wrap:anywhere}
+@media(max-width:440px){.meta{align-items:start;flex-direction:column}.entry .meta{padding-right:88px}.filters{display:flex}.filters button{flex:auto}}
+</style><button id="backApps">← Back to applications</button>
+<h2 id="heading">Event log</h2>
+<div class="muted">Stage requests, decisions and deletions · All times Central</div>
+<div class="tools">
+<div class="filters"></div>
+<input type="search" id="query" placeholder="Search artist or band" aria-label="Search artist or band">
+<select id="sort" aria-label="Sort events"><option>Newest first</option><option>Oldest first</option></select></div>
+<div id="feedback" role="status"></div>
+<div id="records"></div></template>
 <section id="performerPage" hidden></section>
 <template id="performerTemplate"><style>:host{font:15px/1.45 system-ui,sans-serif}*{box-sizing:border-box}.title,.person,.type,.tools,.tabs{display:flex;align-items:center;gap:10px}main{padding:10px 0 30px}
 a,button,input,select{color:inherit;font:inherit}
@@ -343,6 +425,7 @@ th,td{padding:13px 9px;font-size:13px}th{font-size:10px}.title .avatar{width:50p
 <div id="listToast" role="status" hidden></div>
 <div id="updateCheck" class="wrap line">
 <small role="status" id="updateStatus"></small>
+<button id="logButton" aria-haspopup="dialog">Log</button>
 <button id="checkUpdate">Check for updates</button>
 </div>
 <div id="upgrade" class="wrap line" role="status" hidden>
@@ -398,6 +481,7 @@ async function checkRelease(manual=false){
   const response=await fetch('/admin/version',{cache:'no-store'});
   if(!response.ok)throw new Error();
   if((await response.json()).version!==release){
+   $('updateNow').before($('logButton'));
    $('upgrade').hidden=false;
    $('updateCheck').hidden=true;
    $('updateStatus').textContent='';
@@ -477,6 +561,7 @@ function updateApplications(rows){
  }
  latest=Math.max(latest||0,newest);
  data.applications=rows;
+ if(tab==='events')renderEvents();
  if(tab==='performers')renderPerformers();
  renderApplications();
 }
@@ -576,7 +661,7 @@ function reportView(event,id){
  fetch('/admin/view',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({event,id}),keepalive:true}).catch(()=>{});
 }
-for(const id of ['reload','requests','shows','hours','visitors','performers','checkUpdate','updateNow','enable','alert']){
+for(const id of ['reload','eventBtn','requests','shows','hours','visitors','performers','checkUpdate','updateNow','enable','alert']){
  $(id).addEventListener('click',()=>reportView(id));
 }
 for(const id of ['filter','order','searchName'])$(id).addEventListener('change',()=>reportView(id));
@@ -599,6 +684,12 @@ function openList(page){
 }
 function routeInbox(){
  const hash=location.hash.slice(1);
+ if(hash==='events'||(!hash && tab==='events')){
+  tab=hash?'events':'requests';
+  if(data)render();
+  window.scrollTo(0,0);
+  return;
+ }
  if(/^performers(\/\d+)?$/.test(hash)){
   tab='performers';
   if(data)render();
@@ -894,6 +985,90 @@ function fill(){
  $('end').value=range?.[1] || '22:00';
  changeAction();
 }
+const escape=value=>{
+ const node=document.createElement('span');
+ node.textContent=value;
+ return node.innerHTML;
+};
+$('eventBtn').onclick=()=>location.hash='events';
+const renderEvents=(()=>{
+ const root=$('eventPage').attachShadow({mode:'open'});
+ root.append($('eventTemplate').content.cloneNode(true));
+ const find=id=>root.getElementById(id);
+ const icons={Incoming:'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5',Accepted:'M4 12l5 5L20 6',Rejected:'M6 6l12 12M6 18L18 6',Deleted:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7'}
+ const central=options=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',...options});
+ const full=central({dateStyle:'full'}),brief=central({dateStyle:'medium'}),time=central({timeStyle:'short'});
+ const short=at=>at?brief.format(at*1000)+' · '+time.format(at*1000):'Time unavailable';
+ const fee=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+ const filters=root.querySelector('.filters');
+ let events=[],filter='All',signature;
+ function refresh(){
+  const rows=[...data.applications,...binRows];
+  const key=JSON.stringify([data.revision,rows.map(r=>[r.id,r.status,r.deleted,r.day,r.start,r.end])]);
+  if(key===signature)return;
+  signature=key;
+  events=[];
+  for(const row of rows){
+   const artist=JSON.parse(row.performer);
+   const received=Date.parse(row.submitted.replace(' ','T')+'Z')/1000;
+   const history=[...(data.history?.[row.id]||[])];
+   if(!history.some(e=>e.kind==='Incoming'))history.unshift({kind:'Incoming',at:received});
+   const decision={approved:'Accepted',declined:'Rejected'}[row.status];
+   if(decision&&!history.some(e=>e.kind===decision))history.splice(1,0,{kind:decision,at:null});
+   if(row.deleted && history.at(-1)?.kind!=='Deleted')history.push({kind:'Deleted',at:row.deleted});
+   const r={id:row.id,name:artist.artist,received,history,fee:fee.format(artist.fee),
+    type:artist.size===1?'Solo artist':'Band of '+artist.size,genre:artist.genre,deleted:row.deleted};
+   let slot=row;
+   history.forEach((e,index)=>{
+    if(e.day)slot=e;
+    if(Object.hasOwn(icons,e.kind))events.push({r,action:e.kind,at:e.at,slot,key:row.id+'-'+index});
+   });
+  }
+  render();
+ }
+ function render(){
+ const expanded=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.key));
+ const search=find('query').value.toLowerCase().trim();
+ const matches=events.filter(e=>e.r.name.toLowerCase().includes(search));
+ filters.replaceChildren();
+ for(const k of ['All',...Object.keys(icons)]){
+  const b=document.createElement('button')
+  b.innerHTML=k+'<span>'+matches.filter(e=>k==='All'||e.action===k).length+'</span>'
+  b.setAttribute('aria-pressed',k===filter)
+  b.onclick=()=>{filter=k;render()}
+  filters.append(b)
+ }
+
+ const direction=find('sort').selectedIndex?1:-1;
+ const rows=matches.filter(e=>filter==='All'||filter===e.action).sort((a,b)=>
+  (a.at==null)-(b.at==null)||direction*(a.at-b.at||a.r.id-b.r.id));
+ let group='',html='';
+ for(const {r,action,at,slot,key} of rows){
+  const day=at?full.format(at*1000):'Date unavailable';
+  if(group!==day){
+   group=day;
+   html+='<h3 class="day">'+day+'</h3>';
+  }
+  const inc=action==='Incoming';
+  html+=`<details class="record" data-key="${key}" ${expanded.has(key)?'open':''}><summary><div class="entry">
+  <div><div class="meta"><span class="pill ${action}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[action]}"/></svg>${inc?'Incoming request':action}</span><time>${at?time.format(at*1000):'Time unavailable'}</time></div>
+  <div class="artist">${escape(r.name)}</div>
+  <div class="when"><strong>Show</strong> · ${brief.format(new Date(slot.day+'T12:00Z'))} · ${clock(slot.start)} – ${clock(slot.end)}</div>
+  <div class="when muted">Received ${short(r.received)}</div></div>
+  <div class="right"><div class="money"><b>${r.fee}</b><small>Quoted fee</small></div><span class="arrow">›</span></div>
+  </div></summary>
+  <div class="extra"><div><b>Request #${r.id}</b>${r.type} · ${escape(r.genre)}</div><div><b>Request history</b>
+  ${r.history.map(e=>'<p>'+(e.kind==='Incoming'?'Received':e.kind)+' · '+short(e.at)+'</p>').join('')}
+  ${r.deleted?'<p class="muted">In the recycle bin</p>':''}</div></div></details>`;
+ }
+ find('records').innerHTML=html||'<p>No matching events.</p>';
+ }
+ find('query').oninput=render;
+ find('sort').onchange=render;
+ find('backApps').onclick=()=>location.hash='recent';
+ return refresh;
+})();
+
 const renderPerformers=(()=>{
 const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'
 const avatar=p=>'<span class="avatar '+p.type.toLowerCase()+'">'+icon(p.type==='Band'?'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 3a4 4 0 0 1 0 8m2 4a4 4 0 0 1 4 4v2':'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2')+'</span>'
@@ -904,11 +1079,6 @@ const stats=items=>'<div class="stats">'+items.map(([n,label])=>'<div><b>'+n+'</
 const root=$('performerPage').attachShadow({mode:'open'});
 root.append($('performerTemplate').content.cloneNode(true));
 const main=root.querySelector('main');
-const escape=value=>{
- const node=document.createElement('span');
- node.textContent=value;
- return node.innerHTML;
-};
 const state={search:'',filter:0,order:0,showOrder:0};
 let lastView;
 function showHistory(){
@@ -1045,6 +1215,9 @@ function render(){
  $('settings').hidden=tab!=='shows' && tab!=='hours';
  $('traffic').hidden=tab!=='visitors';
  $('performerPage').hidden=tab!=='performers';
+ $('eventPage').hidden=tab!=='events';
+ $('eventBtn').setAttribute('aria-pressed',tab==='events');
+ if(tab==='events')return renderEvents();
  if(tab==='performers')return renderPerformers();
  if(tab==='visitors')return refreshVisitors();
  if(tab==='requests')return renderApplications();

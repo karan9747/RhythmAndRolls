@@ -13,6 +13,7 @@ export function entry(db,actor,category,action,id=null,changed=false){
   (changed?' WHERE changes()=1':'')).bind(actor,category,action,id);
 }
 const events={
+ eventBtn:'Opened event log',
  performers:'Opened past performers',performer:'Viewed performance history',
  requests:'Opened applications',shows:'Opened stage dates',hours:'Viewed opening hours',
  visitors:'Opened daily visitors',reload:'Refreshed dashboard',checkUpdate:'Checked for updates',
@@ -38,4 +39,29 @@ export async function activityPage(db,actor,data){
  LEFT JOIN application_bin b ON b.id=l.application_id AND b.deleted>unixepoch()-45*86400
  WHERE l.id<? AND (?='' OR l.category=?) ORDER BY l.id DESC LIMIT 51`).bind(before,category,category).all();
  return {entries:results.slice(0,50),more:results.length>50};
+}
+
+// Resolve history only for requests still in the inbox or the unexpired bin.
+export const historyQuery=`SELECT application_id,occurred,action FROM activity_log
+ WHERE category='Applications' AND application_id IN
+ (SELECT id FROM applications UNION ALL SELECT id FROM application_bin WHERE deleted>unixepoch()-45*86400)
+ AND (action LIKE 'Submitted request %' OR action LIKE 'Approved %' OR action LIKE 'Declined %'
+ OR action LIKE 'Moved %' OR action LIKE 'Restored %' OR action LIKE 'Accepted suggested time %')
+ ORDER BY id`;
+
+export function requestHistory(rows){
+ const history={};
+ for(const {application_id,occurred,action} of rows){
+  const [label,slot]=action.split(' · ');
+  const kind=label==='Submitted request'?'Incoming':
+   label==='Approved'||label==='Approved and announced'?'Accepted':
+   label==='Declined'?'Rejected':label.startsWith('Moved ')?'Deleted':
+   label.startsWith('Restored ')?'Restored':label==='Accepted suggested time'?'Rescheduled':null;
+  if(!kind)continue;
+  const event={kind,at:occurred};
+  const match=slot?.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d)–(\d\d:\d\d) CT$/);
+  if(match)Object.assign(event,{day:match[1],start:match[2],end:match[3]});
+  (history[application_id]??=[]).push(event);
+ }
+ return history;
 }

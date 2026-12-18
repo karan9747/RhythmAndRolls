@@ -1,5 +1,5 @@
 import {posterQuery,validPoster,savePoster} from './posters.js';
-import {actorLabel,entry,logView,activityPage} from './activity.js';
+import {actorLabel,entry,logView,activityPage,historyQuery,requestHistory} from './activity.js';
 import {archive,restore,binQuery,purge} from './recycle.js';
 import {applicationsQuery,deliver,hash} from './mail.js';
 import { scheduleChannel, announceSchedule, inbox, notify, send, validSubscription } from './alerts.js';
@@ -199,8 +199,9 @@ export default {
       return reply({today,localTime,slots,booked,cooling,serverTime,posters:posters.results.map(show=>({...show,isToday:show.day===today})),hours:config.hours});
     }
     if(request.method==='GET' && path==='/admin/data') {
-      const {results}=await db.prepare(applicationsQuery).all();
-      return reply({config,revision,today,localTime,slots,bin:(await db.prepare(binQuery).all()).results,applications:results,pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
+      const [active,deleted,history]=await db.batch([db.prepare(applicationsQuery),db.prepare(binQuery),db.prepare(historyQuery)]);
+      return reply({config,revision,today,localTime,slots,bin:deleted.results,applications:active.results,
+        history:requestHistory(history.results),pushKey:JSON.parse(env.PUSH_KEYS).publicKey});
     }
     if(request.method!=='POST' || request.headers.get('Origin')!==(admin?url.origin:website) ||
        request.headers.get('Content-Type')!=='application/json') return fail('Access denied',403);
