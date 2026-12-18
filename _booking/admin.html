@@ -383,7 +383,8 @@ th,td{padding:13px 9px;font-size:13px}th{font-size:10px}.title .avatar{width:50p
 <dialog id="trashDialog" aria-labelledby="trashTitle">
 <h2 id="trashTitle">Move to recycle bin?</h2><strong id="trashInfo"></strong>
 <p id="releaseWarning" class="decline">This releases an approved booking. If the time is taken, you won’t be able to restore it until the conflict is resolved.</p>
-<p>You have 45 days to restore this application before permanent deletion. No email will be sent. Existing private booking links will stop working.</p>
+<p id="eraseWarning" hidden>This permanently deletes the application and its contact details now. You can’t undo this. No email will be sent.</p>
+<p id="binWarning">You have 45 days to restore this application before permanent deletion. No email will be sent. Existing private booking links will stop working.</p>
 <p role="alert" id="trashError" class="decline"></p>
 <div class="actions"><button id="keepApplication">Cancel</button><button id="moveTrash">Move to bin</button></div>
 </dialog>
@@ -706,11 +707,16 @@ function routeInbox(){
 window.addEventListener('hashchange',routeInbox);
 $('searchName').oninput=renderApplications;
 $('order').onchange=renderApplications;
-function askTrash(row,artist){
+function askTrash(row,artist,permanent=false){
+ const revision=data.revision;
+ $('trashTitle').textContent=permanent?'Delete permanently?':'Move to recycle bin?';
+ $('moveTrash').textContent=permanent?'Delete permanently':'Move to bin';
+ $('eraseWarning').hidden=!permanent;
+ $('binWarning').hidden=permanent;
  $('trashInfo').textContent=artist.artist+' · '+dateLabel(row.day)+' · '+clock(row.start)+' – '+clock(row.end)+' CT';
- $('releaseWarning').hidden=row.status!=='approved';
+ $('releaseWarning').hidden=permanent||row.status!=='approved';
  $('trashError').textContent='';
- $('moveTrash').onclick=()=>changeList(row,true);
+ $('moveTrash').onclick=()=>changeList(row,permanent?'erase':'trash',revision);
  $('trashDialog').showModal();
  $('keepApplication').focus();
 }
@@ -724,20 +730,22 @@ function toast(text,undo){
  el.hidden=false;
  toastTimer=setTimeout(()=>el.hidden=true,5500);
 }
-async function changeList(row,remove){
+async function changeList(row,action,revision=data.revision){
  if(busy)return;
  busy=true;
  $('moveTrash').disabled=$('keepApplication').disabled=true;
  $('listToast').hidden=true;
  $('message').textContent='';
  try{
-  await post(remove?'trash':'restore',{id:row.id,revision:data.revision});
+  await post(action,{id:row.id,revision,deleted:action==='erase'?row.deleted:undefined});
   $('trashDialog').close();
   busy=false;
   await load();
-  toast(remove?'Moved to recycle bin.':'Restored to '+(isOlder(row)?'Older applications.':'Recent applications.'),remove?()=>changeList(row,false):null);
+  if(action==='erase')toast('Application permanently deleted.');
+  else if(action==='trash')toast('Moved to recycle bin.',()=>changeList(row,'restore'));
+  else toast('Restored to '+(isOlder(row)?'Older applications.':'Recent applications.'));
  }catch(e){
-  if(remove)$('trashError').textContent=e.message;
+  if(action!=='restore')$('trashError').textContent=e.message;
   else toast(e.message);
  }finally{
   busy=false;
@@ -757,7 +765,7 @@ function renderApplications(){
  const recent=data.applications.filter(row=>!isOlder(row));
  const source=bin?binRows:older?old:recent;
  $('listTitle').textContent=bin?'Recycle bin':older?'Older applications':'Applications';
- $('listGuide').textContent=bin?'Permanently deleted 45 days after removal. Restore keeps the original status.':
+ $('listGuide').textContent=bin?'Automatically deleted after 45 days unless restored or deleted sooner. Restore keeps the original status.':
   older?'Requests submitted more than 10 days ago, Central Time.':'Requests submitted today and in the previous 10 days, Central Time.';
  $('olderLink').hidden=!old.length||inboxPage!=='recent';
  $('olderLink').textContent='Older applications ('+old.length+') →';
@@ -808,7 +816,8 @@ function renderApplications(){
    const days=Math.ceil((row.expires-row.serverTime)/86400);
    const expiry=new Date(row.expires*1000).toLocaleString('en-US',{timeZone:'America/Chicago',dateStyle:'medium',timeStyle:'short'});
    controls.append(element('strong',days+' day'+(days===1?'':'s')+' left · Deletes '+expiry+' CT',days<=7?'decline':''),
-    button('↶ Restore',()=>changeList(row,false),'save'));
+    button('↶ Restore',()=>changeList(row,'restore'),'save'),
+    button('Delete permanently',()=>askTrash(row,artist,true),'decline'));
    card.append(controls);
    cards.append(card);
    continue;

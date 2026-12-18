@@ -293,6 +293,20 @@ export default {
       announceSchedule(env,ctx);
       return reply({saved:true});
     }
+    if(path==='/admin/erase'){
+      const {id,deleted}=data;
+      if(!Number.isSafeInteger(id)||!Number.isSafeInteger(deleted))return fail('Invalid recycle bin entry.');
+      // Guard against a restore or a second trip to the bin since confirmation opened.
+      const [result]=await db.batch([
+        db.prepare(`DELETE FROM application_bin WHERE id=? AND deleted=? AND deleted>unixepoch()-45*86400
+          AND EXISTS(SELECT 1 FROM settings WHERE revision=?)`).bind(id,deleted,revision),
+        db.prepare('UPDATE settings SET revision=revision+1 WHERE id=1 AND changes()=1'),
+        entry(db,auth.actor,'Applications','Permanently deleted from recycle bin',id,true)
+      ]);
+      if(!result.meta.changes)return fail('This recycle bin entry changed or expired. Refresh the list.',409);
+      if(env.INBOX)ctx.waitUntil(inbox(env).fetch('https://inbox/new',{method:'POST'}));
+      return reply({saved:true});
+    }
     if(path==='/admin/trash' || path==='/admin/restore'){
       if(!Number.isSafeInteger(data.id))return fail('Invalid application.');
       const restoring=path==='/admin/restore';
