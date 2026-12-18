@@ -81,8 +81,8 @@ async function poster(show,story,time){
  return new File([blob],name+' '+show.day+(story?' Story':'')+'.png',{type:'image/png'});
 }
 
-export function setupSharing(currentShow,time){
- const $=id=>document.getElementById(id);
+export function setupSharing(currentShow,time,root=document){
+ const $=id=>root.getElementById(id);
  const sheet=$('sheet'),tabs=[...$('options').children],area=$('sample');
  const send=$('sendImage'),statusLine=$('shareStatus');
  const cache=new Map();
@@ -153,4 +153,35 @@ $('dismiss').onclick=()=>sheet.close();
 sheet.onclick=e=>{if(e.target===sheet)sheet.close()};
 sheet.onclose=()=>{cache.clear();reset()};
 return sheet;
+}
+
+export function homepageSharing(root,currentShow,time){
+ const template=document.createElement('template');
+ template.innerHTML=`<link rel="stylesheet" href="/events/share.css?v=2">
+ <style>
+ :host{--cream:#fff2d9}
+ #sheet,#sheet *,#share{box-sizing:border-box}
+ :where(#sheet button,#share){background:none;font:inherit;border:none;color:inherit;cursor:pointer;padding:0}
+ #sheet button svg,#share svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ #share{position:absolute;top:22px;right:3vw;padding:12px 19px;box-shadow:0 4px 15px #12081444}
+ #share:disabled{pointer-events:none}
+ #sheet{font:15px Arial;border:1px solid #fff3;border-radius:24px;color:var(--cream);max-height:92dvh}
+ #sheet::backdrop{background:#05020dcc;backdrop-filter:blur(8px)}
+ #sheet .top{display:flex;align-items:center}
+ #sheet img{user-select:auto;-webkit-touch-callout:default}
+ @media(max-width:690px){#share{top:auto;bottom:4vw;right:4vw;padding:11px 15px;font-size:13px}
+ .banner.swipe ~ #share{bottom:calc(52px + 4vw)}}
+ @media(prefers-reduced-motion:no-preference){
+ #sheet[open]{animation:enter .25s ease-out}
+ @keyframes enter{from{opacity:0;transform:translateY(16px)}}}
+ </style>
+ <button id="share" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>Share</button><dialog id="sheet" aria-labelledby="shareTitle">
+<div class="top"><h2 id="shareTitle">Share this show</h2><button id="dismiss" aria-label="Close">×</button></div>
+<div id="options"><button data-format="story">Story</button><button data-format="message">Message</button><button data-format="social">Social post</button></div>
+<div id="sample"></div>
+<button id="sendImage" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg><span>Share image</span></button>
+<p id="shareStatus" role="status"></p>
+</dialog>`;
+ root.append(template.content);
+ return setupSharing(currentShow,time,root);
 }

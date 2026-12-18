@@ -272,7 +272,7 @@ function mount(host){
   fit();
  };
 }
-function homepage(host){
+function homepage(host,sharing){
  const draw=mount(host);
  const banner=host.shadowRoot.querySelector('.banner');
  const nav=document.createElement('div');
@@ -281,9 +281,23 @@ function homepage(host){
  const [previous,next,pause]=nav.querySelectorAll('button');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let list=[],index=0,timer,gesture,paused=reduced.matches;
+ let sheet,share;
+ function updateShare(){
+   if(!share)return;
+   share.disabled=!list.length || !!banner.querySelector('.outgoing');
+   share.setAttribute('aria-label','Share '+(list[index]?.artist||'performance'));
+ }
+ // Keep the carousel usable even if the optional sharing module fails to load.
+ sharing?.then(({homepageSharing})=>{
+   sheet=homepageSharing(host.shadowRoot,()=>list[index],clock);
+   share=host.shadowRoot.getElementById('share');
+   share.addEventListener('click',schedule);
+   sheet.addEventListener('close',schedule);
+   updateShare();
+ }).catch(error=>console.warn('Sharing unavailable',error));
  function schedule(){
    clearTimeout(timer);
-   const auto=list.length>1 && !paused;
+   const auto=list.length>1 && !paused && !sheet?.open;
    banner.setAttribute('aria-live',auto?'off':'polite');
    pause.textContent=paused?'▶':'Ⅱ';
    pause.setAttribute('aria-label',paused?'Play announcements':'Pause announcements');
@@ -304,12 +318,13 @@ function homepage(host){
      const shift=n=>'translateX('+n*100+'%)';
      incoming.animate([{transform:shift(direction)},{transform:shift(0)}],options);
      const leaving=outgoing.animate([{transform:shift(0)},{transform:shift(-direction)}],options);
-     leaving.onfinish=()=>outgoing.remove();
+     leaving.onfinish=()=>{outgoing.remove();updateShare()};
    }
+   updateShare();
    schedule();
  }
  function move(direction){
-   if(list.length>1)select(index+direction,direction);
+   if(list.length>1 && !sheet?.open)select(index+direction,direction);
  }
  previous.onclick=()=>move(-1);
  next.onclick=()=>move(1);
@@ -336,13 +351,16 @@ function homepage(host){
    if(JSON.stringify(shows)===JSON.stringify(list))return;
    const current=list[index];
    const sameFirst=JSON.stringify(list[0])===JSON.stringify(shows[0]);
+   // Never substitute a different poster during a share, even on a live feed update.
+   const pinned=sheet?.open ? shows.findIndex(s=>JSON.stringify(s)===JSON.stringify(current)) : -1;
+   if(sheet?.open && pinned<0)sheet.close();
    list=shows;
    gesture=null;
    banner.classList.toggle('swipe',list.length>1);
    if(list.length>1)host.shadowRoot.append(nav);
    else nav.remove();
    host.hidden=!list.length;
-   select(sameFirst?Math.max(0,list.findIndex(s=>s.day===current?.day)):0);
+   select(pinned>=0?pinned:sameFirst?Math.max(0,list.findIndex(s=>s.day===current?.day)):0);
  };
 }
 window.venuePosters={designs,colors,art,palette,mount,homepage};

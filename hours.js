@@ -53,13 +53,13 @@ function showLineup(){
     if(loading)return;
     loading=true;
     const script=document.createElement('script');
-    script.src='https://rr-stage-preview.krk9747.workers.dev/lineup.js?v=2';
+    script.src='https://rr-stage-preview.krk9747.workers.dev/lineup.js?v=3';
     script.onerror=()=>{loading=false;script.remove()};
     document.head.append(script);
     return;
   }
   if(!feature.isConnected)document.querySelector('main#top')?.prepend(feature);
-  renderPosters??=window.venuePosters.homepage(feature);
+  renderPosters??=window.venuePosters.homepage(feature,import('/events/share.js?v=2'));
   renderPosters(currentPosters);
 }
 window.addEventListener('posters-ready',showLineup);
