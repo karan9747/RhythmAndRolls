@@ -117,12 +117,12 @@ function render(preferred,requireChoice=needsChoice && !preferred,changed=null){
  for(let d=new Date(month);d.getMonth()===month.getMonth();d.setDate(d.getDate()+1)){
    const day=key(d);
    const show=booked[day]||cooling[day];
-   if(show && d>today){
+   if(show && d>=today){
      showPerformance(d,show,changed?.has(day));
      continue;
    }
    const slot = slots[day];
-   if(!slot || d<=today) continue;
+   if(!slot || d<today) continue;
    const [start,end] = slot;
    const duration = (mins(end)-mins(start)+1440)%1440;
    const hours = Math.floor(duration/60);
@@ -232,6 +232,7 @@ async function loadSlots(background=false) {
     if(skip && /^\d{4}-\d\d-\d\d,\d\d:\d\d,\d\d:\d\d$/.test(skip)){
       $('returning').hidden=false;
     }
+    const ended=chosen && (chosen<data.today || (chosen===data.today && data.localTime>=previous[chosen][1]));
     today=new Date(data.today+'T00:00');
     const first=Object.keys(after).sort()[0] || data.today;
     if(!background || !month || key(month).slice(0,7)<data.today.slice(0,7))month=new Date(first.slice(0,7)+'-01T00:00');
@@ -244,7 +245,7 @@ async function loadSlots(background=false) {
     if(lost){
       needsChoice=true;
       $('chooseAgain').hidden=false;
-      $('removedTime').textContent=booked[chosen]?'Another performance was just confirmed for this time.':duplicate?'This time is unavailable for this application.':'The venue admin removed your selected time.';
+      $('removedTime').textContent=ended?'The scheduled time for this performance has ended.':booked[chosen]?'Another performance was just confirmed for this time.':duplicate?'This time is unavailable for this application.':'The venue admin removed your selected time.';
       $('lostSlot').textContent=slotLabel(chosen,previous[chosen]).replace(' · ','\n')+' CT';
     }
     render(chosen,needsChoice,changed);

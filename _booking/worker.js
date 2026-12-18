@@ -30,14 +30,14 @@ function slotFor(config, day) {
   const slot = value(config.shows);
   if (hours && slot && slot[0]>=hours[0] && slot[1]<=hours[1]) return slot;
 }
-function availability(config, today, booked) {
+function availability(config, today, localTime, booked) {
   const slots = {};
   const date = new Date(today);
-  for(let i=0;i<366;i++) {
-    date.setUTCDate(date.getUTCDate()+1);
+  for(let i=0;i<=366;i++) {
     const day = date.toISOString().slice(0,10);
     const slot = slotFor(config,day);
-    if(slot && !booked.has(day)) slots[day]=slot;
+    if(slot && !booked.has(day) && (day>today || slot[1]>localTime)) slots[day]=slot;
+    date.setUTCDate(date.getUTCDate()+1);
   }
   return slots;
 }
@@ -175,14 +175,14 @@ export default {
     }
     const readSettings=db.prepare("SELECT *,CAST(unixepoch('subsec')*1000 AS INTEGER) AS now_ms FROM settings WHERE id=1");
     const readBookings=db.prepare(`SELECT day,start,end,json_extract(performer,'$.artist') AS artist,
-      json_extract(performer,'$.genre') AS genre FROM applications WHERE status='approved' AND day>? ORDER BY day`).bind(today);
-    const readHolds=db.prepare('SELECT day,release_ms FROM stage_holds WHERE day>? ORDER BY day').bind(today);
+      json_extract(performer,'$.genre') AS genre FROM applications WHERE status='approved' AND day>=? ORDER BY day`).bind(today);
+    const readHolds=db.prepare('SELECT day,release_ms FROM stage_holds WHERE day>=? ORDER BY day').bind(today);
     const queries=[readSettings,readBookings,readHolds];
     if(path==='/schedule')queries.push(db.prepare(posterQuery).bind(today,today,localTime));
     const [settings,bookings,holds,posters]=await db.batch(queries);
     const {revision,config:json,now_ms:serverTime}=settings.results[0];
     const config=JSON.parse(json);
-    const slots=availability(config,today,new Set(bookings.results.map(row=>row.day)));
+    const slots=availability(config,today,localTime,new Set(bookings.results.map(row=>row.day)));
     const cooling={};
     for(const {day,release_ms} of holds.results){
       if(release_ms>serverTime && slots[day]){
@@ -193,9 +193,10 @@ export default {
     if(request.method==='GET' && path==='/schedule'){
       const booked={};
       for(const {day,start,end,artist,genre} of bookings.results){
+        if(day===today && end<=localTime)continue;
         booked[day]={range:[start,end],artist,genre};
       }
-      return reply({today,slots,booked,cooling,serverTime,posters:posters.results,hours:config.hours});
+      return reply({today,localTime,slots,booked,cooling,serverTime,posters:posters.results,hours:config.hours});
     }
     if(request.method==='GET' && path==='/admin/data') {
       const {results}=await db.prepare(applicationsQuery).all();
@@ -356,12 +357,12 @@ export default {
         const hours=Object.hasOwn(config.hours,key)?config.hours[key]:config.hours[new Date(key).getUTCDay()];
         if(!hours || start<hours[0] || end>hours[1]) return fail('Choose a time within opening hours.');
       }
-      if(bookings.results.some(row=>!matches(slotFor(config,row.day),row))) return fail('This conflicts with an approved show. Review that booking first.',409);
+      if(bookings.results.some(row=>(row.day>today || row.end>localTime) && !matches(slotFor(config,row.day),row))) return fail('This conflicts with an approved show. Review that booking first.',409);
       const label=key.length===1?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][key]:key;
       const detail=action==='set'?start+'–'+end+' CT':action==='closed'?'Closed':action==='cancel'?'Removed opening':'Restored weekly schedule';
       // A removed override can expose a recurring show. Hold that opening too.
       const removed=original && original!==key ? original : action==='remove' ? key : null;
-      const hold=kind==='shows' && priorTime && removed && removed>today && slotFor(config,removed)
+      const hold=kind==='shows' && priorTime && removed && removed>=today && slotFor(config,removed)
         ? [db.prepare(`INSERT INTO stage_holds SELECT ?,CAST(unixepoch('subsec')*1000 AS INTEGER)+120000
             WHERE changes()=1 ON CONFLICT(day) DO UPDATE SET release_ms=excluded.release_ms`).bind(removed)] : [];
       const [result]=await db.batch([db.prepare('UPDATE settings SET config=?,revision=revision+1 WHERE revision=?')
