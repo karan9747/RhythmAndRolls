@@ -3,13 +3,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Live music · Rhythm &amp; Rails</title>
 <link rel="icon" href="../rhythm-rails-logo.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&amp;display=swap"><link rel="stylesheet" href="shows.css?v=between1">
-<script type="module" src="shows.js?v=today1"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&amp;display=swap"><link rel="stylesheet" href="shows.css?v=between1"><link rel="stylesheet" href="share.css?v=1">
+<script type="module" src="shows.js?v=share1"></script>
 <body class="single between">
 <header>
 <a href="/holiday.html" class="home" aria-label="Back to Rhythm and Rails homepage"><img src="../rhythm-rails-logo.png" alt="">Rhythm &amp; Rails</a>
 <div class="heading">Upcoming events</div>
-<button id="browse" disabled aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 5H21M3 12H21M3 19H21"/></svg>Lineup</button>
+<div class="controls"><button id="share" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg>Share</button><button aria-label="Lineup" id="browse" disabled aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 5H21M3 12H21M3 19H21"/></svg>Lineup</button></div>
 <a class="back" href="/holiday.html">← Home</a>
 </header>
 <main id="deck" aria-label="Upcoming performances" aria-roledescription="carousel">
@@ -29,4 +29,10 @@
 </footer>
 <div id="announce" class="sr" aria-live="polite"></div>
 <dialog id="list"><div class="top"><h2>Upcoming shows</h2><button id="close" aria-label="Close lineup">×</button></div><div id="items"></div></dialog>
-</body></html>
+<dialog id="sheet" aria-labelledby="shareTitle">
+<div class="top"><h2 id="shareTitle">Share this show</h2><button id="dismiss" aria-label="Close">×</button></div>
+<div id="options"><button data-format="story">Story</button><button data-format="message">Message</button><button data-format="social">Social post</button></div>
+<div id="sample"></div>
+<button id="sendImage" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg><span>Share image</span></button>
+<p id="shareStatus" role="status"></p>
+</dialog></body></html>

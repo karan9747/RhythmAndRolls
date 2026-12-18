@@ -1,0 +1,29 @@
+.controls{display:flex;gap:10px}
+#share{display:flex;align-items:center;justify-content:center;gap:9px;border-radius:32px;padding:0 18px;background:var(--cream);color:#171224;font-size:14px;font-weight:700;transition:transform .2s}
+#share:hover{transform:translateY(-2px)}
+#share svg{width:18px}
+@media(max-width:850px){.heading{display:none}}
+@media(max-width:500px){#share{padding:0 11px;font-size:12px;gap:5px}#browse{font-size:0;gap:0;padding:10px}.controls{gap:6px}}
+@media(max-width:355px){.home{font-size:14px}.home img{height:27px}}
+#sheet{background:#171521;width:min(500px,95vw);padding:22px;box-shadow:0 36px 90px #0008}
+#sheet .top{justify-content:space-between}
+#sheet h2{font:700 26px/1.3 Oswald;margin:0}
+#dismiss{font-size:28px;width:36px;height:36px;background:#ffffff10;border-radius:50%}
+#options{display:flex;background:#0c0b13;border-radius:12px;padding:4px;margin:18px 0}
+#options button{padding:11px 2px;flex:1;font-size:14px;font-weight:600;color:#c3bfc7;border-radius:9px}
+#options button[aria-pressed=true]{color:#241d26;background:var(--cream)}
+#sample{display:flex;flex-direction:column;align-items:center;animation:enter .28s}
+#sample img{width:100%;display:block}
+#sample article{background:white;color:#171421;overflow:hidden;width:100%;border-radius:16px}
+.caption{padding:13px 16px 15px;font-size:14px;line-height:1.4}
+.caption b{display:block;font-size:17px;margin:3px 0}
+.caption small{color:#616168}
+#sample.message article{background:#e8f4e6;border-bottom-right-radius:2px;max-width:370px}
+#sample.story img{height:min(49dvh,485px);width:auto;max-width:100%;border-radius:12px}
+#sendImage{width:100%;display:flex;gap:9px;justify-content:center;align-items:center;margin:17px 0 10px;padding:13px;background:var(--cream);color:#15131d;border-radius:30px;font-weight:bold}
+#sendImage:disabled{opacity:.65}#sheet p{margin:0;color:#ccc6d5;text-align:center;font-size:12px;line-height:1.5}
+
+.between .controls{display:none}
+.caption{overflow-wrap:anywhere}
+#sample.story img{object-fit:contain}
+@media(max-height:600px){#sheet{padding:12px}#options{margin:8px 0}#sheet h2{font-size:20px}}

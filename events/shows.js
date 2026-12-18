@@ -1,4 +1,5 @@
 import {watchSchedule} from '/hours.js?v=lineup1';
+import {setupSharing} from './share.js?v=1';
  let shows=[];
  function escapeText(value){
   const el=document.createElement('span');
@@ -10,6 +11,7 @@ import {watchSchedule} from '/hours.js?v=lineup1';
  const date=(s,opts)=>s.isToday && !opts.weekday?'Today':new Date(s.day+'T12:00').toLocaleDateString('en-US',opts);
  const time=t=>new Date('2000-01-01T'+t).toLocaleTimeString('en-US',{hour:'numeric',minute:t.endsWith('00')?undefined:'2-digit'});
  const deck=$('deck'),list=$('list'),motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const sheet=setupSharing(()=>shows[active],time);
  const icons={
  date:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m-7 3h2',
  time:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2',
@@ -95,7 +97,7 @@ import {watchSchedule} from '/hours.js?v=lineup1';
  $('browse').onclick=()=>list.showModal();$('close').onclick=()=>list.close();
  list.onclick=e=>{if(e.target===list)list.close()};
  document.onkeydown=e=>{
-  if(list.open||e.repeat||e.metaKey||e.altKey||e.ctrlKey)return;
+  if(sheet.open||list.open||e.repeat||e.metaKey||e.altKey||e.ctrlKey)return;
   if(e.key==='ArrowRight')go(active+1);
   if(e.key==='ArrowLeft')go(active-1);
  };
@@ -123,7 +125,7 @@ import {watchSchedule} from '/hours.js?v=lineup1';
  deck.onpointerup=deck.onpointercancel=deck.onlostpointercapture=release;
  let lastWheel=-1000;
  deck.addEventListener('wheel',e=>{
-  if(e.ctrlKey || list.open)return;
+  if(e.ctrlKey || sheet.open || list.open)return;
   const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
   if(Math.abs(delta)<14||performance.now()-lastWheel<850)return;
   lastWheel=performance.now();go(active+Math.sign(delta));
@@ -142,6 +144,7 @@ function render(next){
  document.body.classList.toggle('between',!shows.length);
  buildList();
  if(!shows.length){
+  sheet.close();
   list.close();
   $('upnext').textContent='';
   $('announce').textContent='Between sets. New shows will appear here automatically.';
@@ -156,6 +159,7 @@ function render(next){
  const found=shows.findIndex(s=>s.day===previous?.day && s.start===previous.start);
  active=found<0 ? Math.min(active,shows.length-1) : found;
  if(JSON.stringify(previous)!==JSON.stringify(shows[active]) || shows.length===1 && drag){
+  sheet.close();
   drag=null;
   deck.classList.remove('drag');
   deck.replaceChildren();
