@@ -53,7 +53,7 @@ function showLineup(){
     if(loading)return;
     loading=true;
     const script=document.createElement('script');
-    script.src='https://rr-stage-preview.krk9747.workers.dev/lineup.js?v=3';
+    script.src='https://rr-stage-preview.krk9747.workers.dev/lineup.js?v=4';
     script.onerror=()=>{loading=false;script.remove()};
     document.head.append(script);
     return;

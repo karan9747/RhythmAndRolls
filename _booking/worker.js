@@ -19,6 +19,10 @@ const central = new Intl.DateTimeFormat('en-CA', {
   timeZone:'America/Chicago', year:'numeric', month:'2-digit', day:'2-digit'
 });
 const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+// Both the schedule day and the zero-padded start time are local to Helena.
+export function sameDayLabel(start){
+  return start<'12:00'?'This morning':start<'17:00'?'This afternoon':'Tonight';
+}
 function validDay(day) {
   return /^\d{4}-\d\d-\d\d$/.test(day) && Number.isFinite(Date.parse(day)) &&
     new Date(day).toISOString().slice(0,10) === day;
@@ -194,9 +198,12 @@ export default {
       const booked={};
       for(const {day,start,end,artist,genre} of bookings.results){
         if(day===today && end<=localTime)continue;
-        booked[day]={range:[start,end],artist,genre,live:day===today && start<=localTime};
+        booked[day]={range:[start,end],artist,genre,live:day===today && start<=localTime,
+          todayLabel:day===today?sameDayLabel(start):undefined};
       }
-      return reply({today,localTime,slots,booked,cooling,serverTime,posters:posters.results.map(show=>({...show,isToday:show.day===today})),hours:config.hours});
+      const lineup=posters.results.map(show=>({...show,isToday:show.day===today,
+        todayLabel:show.day===today?sameDayLabel(show.start):undefined}));
+      return reply({today,localTime,slots,booked,cooling,serverTime,posters:lineup,hours:config.hours});
     }
     if(request.method==='GET' && path==='/admin/data') {
       const [active,deleted,history]=await db.batch([db.prepare(applicationsQuery),db.prepare(binQuery),db.prepare(historyQuery)]);

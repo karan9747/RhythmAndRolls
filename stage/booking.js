@@ -98,7 +98,7 @@ function showPerformance(d,show,changed){
  if(key(d)===key(today)){
    const stamp=tile.querySelector('.date');
    stamp.classList.add('today');
-   stamp.textContent='Today';
+   stamp.textContent=show.todayLabel || 'Today';
  }
  tile.querySelector('.time').textContent=format(d,{weekday:'long'})+' · '+show.range.map(clock).join(' – ');
  const title=tile.querySelector('.artist'), music=tile.querySelector('.music');

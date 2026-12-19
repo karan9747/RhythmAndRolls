@@ -8,7 +8,7 @@ import {setupSharing} from './share.js?v=1';
  }
  const $=id=>document.getElementById(id);
  let art,palette;
- const date=(s,opts)=>s.isToday && !opts.weekday?'Today':new Date(s.day+'T12:00').toLocaleDateString('en-US',opts);
+ const date=(s,opts)=>s.todayLabel && !opts.weekday?s.todayLabel:new Date(s.day+'T12:00').toLocaleDateString('en-US',opts);
  const time=t=>new Date('2000-01-01T'+t).toLocaleTimeString('en-US',{hour:'numeric',minute:t.endsWith('00')?undefined:'2-digit'});
  const deck=$('deck'),list=$('list'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const sheet=setupSharing(()=>shows[active],time);
@@ -181,7 +181,7 @@ async function refresh(){
   if(next.length && !window.venuePosters){
    await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='https://rr-stage-preview.krk9747.workers.dev/lineup.js?v=2';
+    script.src='https://rr-stage-preview.krk9747.workers.dev/lineup.js?v=4';
     script.onload=resolve;
     script.onerror=reject;
     document.head.append(script);

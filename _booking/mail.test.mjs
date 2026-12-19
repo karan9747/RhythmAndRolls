@@ -9,7 +9,9 @@ registerHooks({load(url,ctx,next){
   if(url.endsWith('/alerts.js'))return {shortCircuit:true,format:'module',source:'export let scheduleChannel,announceSchedule=()=>{},inbox,notify=async()=>{},send,validSubscription,Inbox'};
   return next(url,ctx);
 }});
-const {default:worker}=await import('./worker.js');
+const {default:worker,sameDayLabel}=await import('./worker.js');
+assert.deepEqual(['11:59','12:00','16:59','17:00','21:00'].map(sameDayLabel),
+  ['This morning','This afternoon','This afternoon','Tonight','Tonight']);
 const db=new DatabaseSync(':memory:');
 for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle','activity','holds','posters'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
 const env={RELEASE:{id:'test'},RESEND_API_KEY:'test',PUSH_KEYS:'{}',DB:{
@@ -48,7 +50,7 @@ assert.equal((await (await call('decision',approve)).json()).mail,'sent');
 assert.equal((await call('decision',approve)).status,409);
 assert.equal((await call('decision',{...approve,revision:2})).status,409);
 const announced=await lineup();
-assert.deepEqual(announced.posters,[{isToday:day===announced.today,artist:'A & <B>',genre:null,day,start:'19:00',end:'22:00',design:24,color:23}]);
+assert.deepEqual(announced.posters,[{...(day===announced.today?{todayLabel:"Tonight"}:{}),isToday:day===announced.today,artist:'A & <B>',genre:null,day,start:'19:00',end:'22:00',design:24,color:23}]);
 assert.deepEqual((await (await call('data')).json()).history[1].map(e=>e.kind),['Incoming','Accepted']);
 const decline={id:1,status:'declined',revision:2};
 assert.equal((await (await call('decision',decline)).json()).mail,'failed');
@@ -107,7 +109,7 @@ assert.equal((await call('decision',{id:2,status:'approved',revision:3})).status
 assert.equal((await apply({email:'new@example.org'})).status,409);
 const schedule=await (await worker.fetch(new Request(origin+'/schedule'),env)).json();
 assert.ok(!schedule.slots[day]);
-assert.deepEqual(schedule.booked[day],{live:day===schedule.today && schedule.localTime>='19:00',artist:form.artist,genre:form.genre,range:['19:00','22:00']});
+assert.deepEqual(schedule.booked[day],{...(day===schedule.today?{todayLabel:"Tonight"}:{}),live:day===schedule.today && schedule.localTime>='19:00',artist:form.artist,genre:form.genre,range:['19:00','22:00']});
 const next=Object.keys(schedule.slots)[0];
 env.RESEND_API_KEY='';
 assert.equal((await (await apply({day:next})).json()).mail,'failed');
