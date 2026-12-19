@@ -16,7 +16,7 @@ header{background:#123d31;color:white;padding:22px 0}
 header .wrap,.line,nav,form,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header .wrap,.line{justify-content:space-between}
 nav{margin:24px 0 10px;gap:6px}
-@media(max-width:560px){nav{display:grid;grid-template-columns:1fr 1fr}#performers{grid-column:1/-1}}
+@media(max-width:560px){nav{display:grid;grid-template-columns:1fr 1fr}}
 #traffic{font-variant-numeric:tabular-nums;padding-bottom:40px}
 #traffic article{margin:18px 0;padding:0;overflow:hidden}
 #highlights{display:grid;grid-template-columns:1fr 1fr;background:#123d31;color:white}
@@ -227,7 +227,7 @@ header:has(#reload:disabled):after{content:"";position:absolute;bottom:0;height:
 </dialog>
 <main class="wrap">
 <div id="notificationSetup" class="line"><span id="pushStatus" role="status"></span><button id="enable" hidden>Enable notifications</button><button id="testPush" hidden>Test notification</button></div>
-<nav><button id="requests">Applications</button><button id="shows">Stage dates</button><button id="hours">Open hours</button><button id="visitors">Daily visitors</button><button id="performers">Past performers</button></nav>
+<nav><button id="requests">Applications</button><button id="shows">Stage dates</button><button id="hours">Open hours</button><button id="visitors">Daily visitors</button><button id="performers">Past performers</button><button id="venueMenu" onclick="location.assign('/admin/menu#admin')">Menu</button></nav>
 <section id="eventPage" hidden></section>
 <template id="eventTemplate"><style>
 *{box-sizing:border-box}

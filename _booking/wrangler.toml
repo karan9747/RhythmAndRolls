@@ -31,3 +31,6 @@ binding = "RELEASE"
 
 [triggers]
 crons = ["* * * * *"]
+
+[build]
+command = "node build-menu.mjs"

@@ -5,7 +5,7 @@ import {registerHooks} from 'node:module';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 registerHooks({load(url,ctx,next){
-  if(url.endsWith('/admin.html'))return {shortCircuit:true,format:'module',source:'export default ""'};
+  if(url.endsWith('.html'))return {shortCircuit:true,format:'module',source:'export default ""'};
   if(url.endsWith('/alerts.js'))return {shortCircuit:true,format:'module',source:'export let scheduleChannel,announceSchedule=()=>{},inbox,notify=async()=>{},send,validSubscription,Inbox'};
   return next(url,ctx);
 }});
@@ -13,7 +13,7 @@ const {default:worker,sameDayLabel}=await import('./worker.js');
 assert.deepEqual(['11:59','12:00','16:59','17:00','21:00'].map(sameDayLabel),
   ['This morning','This afternoon','This afternoon','Tonight','Tonight']);
 const db=new DatabaseSync(':memory:');
-for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle','activity','holds','posters'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
+for(const file of ['schema','alerts','mail','receipts','rebooking','suggestions','recycle','activity','holds','posters','menu'])db.exec(readFileSync(new URL('./'+file+'.sql',import.meta.url),'utf8'));
 const env={RELEASE:{id:'test'},RESEND_API_KEY:'test',PUSH_KEYS:'{}',DB:{
   prepare(sql){
     const stmt=db.prepare(sql);

@@ -1,13 +1,78 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#351718"><title>Drinks Menu · Rhythm &amp; Rails</title><meta name="description" content="Browse cocktails, draft beer and wine at Rhythm &amp; Rails in Old Town Helena, Alabama."><link rel="icon" href="../rhythm-rails-logo.png?v=rrhelena1"><link rel="stylesheet" href="menu.css?v=2"><script defer src="menu.js?v=2"></script><style>html{-webkit-user-select:none;user-select:none}</style><link rel="stylesheet" href="drink-details.css?v=dialog3"><script type="module" src="drink-details.js?v=dialog3"></script><link rel="stylesheet" href="/venue.css"></head>
-<body><div class="menu-bar"><header><a class="wordmark" href="../holiday.html"><img style="border-radius:50%" src="../rhythm-rails-logo.png?v=rrhelena1" alt="" width="40" height="40">Rhythm &amp; Rails</a><a class="venue" href="../holiday.html">Venue home ↗</a></header>
-<nav aria-label="Drinks categories">
-<a href="#cocktails">Cocktails</a>
-<a href="#beer">Beer</a>
-<a href="#wine">Wine</a>
-</nav></div>
-<main><section class="hero"><div class="intro"><p class="overline">Old Town Helena, Alabama</p><h1>The drinks<br><i>menu.</i></h1><p class="tagline">Live music · Craft cocktails · Cold Alabama beer</p></div><figure><img src="coltrane.jpg" alt="Amber rye cocktail with an orange twist and a large ice cube in cut crystal" width="1440" height="960" fetchpriority="high"><figcaption>The Coltrane <span>Bourbon &amp; Rye</span></figcaption></figure></section>
-<div class="list">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#201311"><title>Drinks Menu • Rhythm & Rails</title>
+<link rel="stylesheet" href="../menu/drink-details.css">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#2b1714;--red:#873d2a;--paper:#fcf7ed;--gold:#efc580;--line:#dbcbb7;--bar:68px;--nav:60px;scroll-behavior:smooth;scroll-padding-top:calc(var(--bar) + var(--nav) + 18px);user-select:none;-webkit-user-select:none}
+body,h1,h2,h3,h4,p,ul{margin:0;padding:0}body{background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{cursor:pointer}
+.wrap{width:min(90%,1120px);margin:auto}
+.top,footer{background:#201311;color:var(--paper)}
+.top{position:sticky;top:0;z-index:5;border-bottom:1px solid #ffd49442;height:var(--bar)}
+.top .wrap,footer .wrap,.jump,.brand,nav a,.item,.group>div,.panel>h2{display:flex;align-items:center}
+.top .wrap,footer .wrap{height:100%;justify-content:space-between}
+.brand{font: bold 23px Georgia;letter-spacing:-.7px;gap:12px}.brand img{width:42px;height:42px;border-radius:50%}
+.home{font-size:14px;color:#f7deaf}.home b{margin-left:6px;font-size:17px}
+.hero{position:relative;isolation:isolate;background:#21100c;color:var(--paper);overflow:hidden}
+.hero img,.hero:before{position:absolute;inset:0 0 0 auto;width:68%;height:100%;object-fit:cover;object-position:50% 55%;z-index:-2}
+.hero img{mask-image:linear-gradient(90deg,transparent,#000 27%)}.hero:before{content:'';width:100%;z-index:-1;background:linear-gradient(90deg,#23100d 25%,#23100ddd 39%,transparent 74%),linear-gradient(0deg,#16050940,transparent)}
+.hero .wrap{padding:60px 0 66px}
+.kicker,.group h3,footer small{font:700 12px/1.4 system-ui;letter-spacing:.17em;text-transform:uppercase}
+.kicker{color:var(--gold);display:flex;align-items:center;gap:13px}.kicker:before{content:'';width:42px;height:1px;background:currentColor}
+h1{font:400 clamp(64px,7.7vw,113px)/1.04 Georgia;letter-spacing:-.052em;margin:13px 0 18px}
+h1 i{color:var(--gold);margin-left:.05em}.hero p:last-child{color:#f4dfc6;font:italic 19px Georgia}
+nav{position:sticky;top:var(--bar);z-index:4;background:#fffaf1f7;backdrop-filter:blur(12px);box-shadow:0 1px var(--line),0 5px 15px #46271808}
+.jump{height:var(--nav);gap:clamp(25px,4vw,65px)}
+nav a{gap:9px;height:100%;position:relative;font-size:16px;font-weight:600}
+nav a:after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--red);transform:scaleX(0);transition:transform .22s}
+nav a[aria-current],nav a:hover{color:var(--red)}nav a[aria-current]:after{transform:scaleX(1)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.search{margin-left:auto;display:flex;align-items:center;gap:9px;color:#795745;border:0;background:none;padding:8px 0;font-size:14px;font-weight:600}
+#find{padding:0 0 14px}input{width:100%;border:1px solid var(--line);padding:12px 15px;background:white;border-radius:8px;user-select:text}
+.list{padding:6px 0 55px}
+.panel{margin:36px 0 60px}
+.panel>h2{font:400 clamp(44px,5vw,70px)/1 Georgia;letter-spacing:-.055em;gap:22px}
+.panel>h2:before{content:attr(data-number);font:italic 24px Georgia;color:var(--red);letter-spacing:0;border-right:1px solid #b69267;padding-right:17px}
+.panel>h2:after{content:"";flex:1;height:6px;border-block:1px solid #bc996e}
+.group{margin-top:34px}.group>div{justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #ab8969}
+.group h3{color:var(--red);font-size:14px;letter-spacing:.14em}.group>div p{font:italic 16px Georgia;color:#775947}
+ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:5%}
+li{display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:20px;align-content:center;padding:21px 0;border-bottom:1px solid var(--line);cursor:pointer}
+li img{grid-row:1/3;width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;align-self:center;transition:transform .25s}
+.item{gap:0;align-self:end}
+h4{font:600 clamp(20px,1.75vw,25px)/1.12 Georgia;letter-spacing:-.035em;text-wrap:pretty}
+.item>span{margin-left:auto;font:600 21px Georgia;color:var(--red)}
+.drink-info{width:38px;height:36px;padding:0;flex:none}.drink-info span{width:18px;height:18px;font-size:13px}
+li p{color:#645446;font-size:14px;margin-top:5px;line-height:1.52;align-self:start}
+li:hover img{transform:scale(1.035)}li:hover h4{color:var(--red)}
+#beer li{grid-template-columns:68px minmax(0,1fr);padding:14px 0}
+#beer h4{font-size:21px}#beer li:not(:has(p)) .item{align-self:center}
+footer{padding:38px 0}footer small{color:var(--gold)}footer p{margin-top:8px}
+#empty{padding:42px 0} [hidden]{display:none!important}
+#drink-detail h2{font-family:Georgia}
+@media(max-width:950px){ul{grid-template-columns:1fr}.hero .wrap{padding:48px 0}.panel{margin:30px 0 45px}}
+@media(max-width:650px){
+:root{--bar:59px;--nav:53px}.wrap{width:91%}.brand{font-size:19px;gap:9px}.brand img{width:35px;height:35px}.home{font-size:12px}.home b{margin-left:0}
+.hero img{width:76%;object-position:32% center}.hero:before{background:linear-gradient(90deg,#23100d 9%,#23100dce 34%,#23100d00 83%),linear-gradient(0deg,#1908039c,transparent 55%)}
+.hero .wrap{padding:28px 0}.kicker{font-size:9px;letter-spacing:.14em;gap:7px}.kicker:before{width:19px}h1{font-size:clamp(52px,15vw,76px);line-height:.92;margin:18px 0}h1 i{display:block;margin:0}.hero p:last-child{font-size:14px}
+.jump{gap:0;justify-content:space-between}nav a{font-size:14px;gap:5px}svg{width:18px;height:18px}.search{margin:0;padding:10px 0 10px 6px}.search span{display:none}.search svg{width:21px;height:21px}
+.panel{margin-top:21px}.panel>h2{gap:14px;font-size:43px}.panel>h2:before{font-size:19px;padding-right:12px}
+.group{margin-top:24px}.group h3{font-size:12px}.group>div p{font-size:13px;text-align:right}
+li,#beer li{grid-template-columns:21% minmax(0,1fr);column-gap:13px;padding:16px 0}li img{align-self:start;margin-top:3px;aspect-ratio:4/5}#beer li img{aspect-ratio:1}
+h4,#beer h4{font-size:19px}.item>span{font-size:18px}.drink-info{width:30px;height:30px}.drink-info span{width:16px;height:16px;font-size:12px}li p{font-size:13px;margin-top:3px}
+footer .wrap{flex-direction:column;gap:20px;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+</style><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="manager.css"></head>
+<body id="top">
+<div id="public"><header class="top"><div class="wrap"><a class="brand" href="#top"><img src="../rhythm-rails-logo.png" alt="">Rhythm &amp; Rails</a><a class="home" href="/holiday.html">Venue home <b>↗</b></a></div></header>
+<section class="hero"><img src="../menu/coltrane.jpg" alt="The Coltrane with an orange twist"><div class="wrap"><p class="kicker">Old Town Helena, Alabama</p><h1>Drinks <i>Menu</i></h1><p>Live music &nbsp;·&nbsp; Craft cocktails &nbsp;·&nbsp; Cold Alabama beer</p></div></section>
+<nav><div class="wrap jump">
+<div class="tabs"><a href="#drinks">Drinks</a><a href="#food">Food</a><a href="#happy">Happy Hour</a></div>
+<button id="current" aria-expanded="false"><img src="../rhythm-rails-logo.png" alt=""><span><small>Cocktails</small><strong>Bourbon &amp; Rye</strong></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+<div id="jumpList" hidden><div class="tabs"><a href="#drinks">Drinks</a><a href="#food">Food</a><a href="#happy">Happy Hour</a></div></div>
+<button class="search" aria-label="Search drinks" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search drinks</span></button></div>
+<div class="wrap" id="find" hidden><input type="search" placeholder="Search drinks or ingredients" aria-label="Search drinks or ingredients"></div></nav>
+<main class="wrap list"><p id="empty" hidden>No drinks found. Try another name or ingredient.</p>
 <section class="panel" id="cocktails" aria-label="Cocktails"><h2>Cocktails</h2>
 <section class="group"><div><h3>Bourbon &amp; Rye</h3></div><ul>
 <li><div class="item"><h4>The Coltrane</h4><span>$13</span></div><p>Old Forester 100 Proof Rye, Demerara, Angostura &amp; Black Walnut Bitters, Orange Twist.</p></li>
@@ -71,27 +136,605 @@
 <li><div class="item"><h4>Josh Cellars Cabernet Sauvignon</h4><span>$20</span></div><p>Bold and full-bodied, offering dark fruit flavors of black cherry and blackberry layered with hints of toasted oak.</p></li>
 </ul></section>
 </section>
-</div></main><footer class="venue-end">
-<div class="end-inner">
-<div class="end-top">
-<div><div class="end-title"><img style="border-radius:50%" src="/rhythm-rails-logo.png?v=rrhelena1" width="46" height="46" alt="">Rhythm &amp; Rails</div>
-<address>4161 Helena Rd, Helena, AL 35080</address>
-<div class="end-links directions"><a href="https://maps.apple.com/?q=4161%20Helena%20Rd%2C%20Helena%2C%20AL%2035080" target="_blank" rel="noopener noreferrer">Apple Maps ↗</a>
-<a href="https://www.google.com/maps/search/?api=1&amp;query=4161%20Helena%20Rd%2C%20Helena%2C%20AL%2035080" target="_blank" rel="noopener noreferrer">Google Maps ↗</a></div></div>
-<div><div class="end-label">Old Town Helena</div>
-<div class="end-links"><a href="/holiday.html">Venue home</a><a href="/menu/">Drinks</a><a href="/stage/">Book the stage</a><a href="/holiday.html#visit">Hours</a></div>
-<a href="mailto:info@rhythmnrails.com">info@rhythmnrails.com</a></div>
+</main>
+<section id="foodMenu" class="wrap panel" aria-label="Food" hidden><h2 data-number="01">Food</h2></section><section id="kitchen" class="wrap" hidden>
+<svg viewBox="0 0 200 155" aria-hidden="true"><g stroke-width="2.5"><circle cx="100" cy="76" r="62"/><circle cx="100" cy="76" r="51"/><circle cx="100" cy="76" r="45" stroke-dasharray="76 17 28 30"/><circle cx="100" cy="76" r="39" stroke-dasharray="54 14 60 12"/><circle cx="100" cy="76" r="20" fill="#f4d59d"/><path d="M12 27v30q7 14 14 0V27M19 27v100M185 128V26q-13 11-13 56h13"/><path d="M96 82v-18l12-3v17m-12 4a4 3 0 1 1 0-.1m12-4a4 3 0 1 1 0-.1" fill="currentColor"/></g></svg>
+<p class="kicker">Coming soon</p><h2>Soundcheck in the kitchen.</h2><p>Our food menu is warming up. How about a drink while we tune up?</p>
+<a class="cta" href="#drinks">Explore the drinks &nbsp; →</a></section>
+<section id="specials" class="wrap" hidden>
+<div class="sectionhead"><h2>On special</h2><span id="now"></span></div>
+<div id="deals"></div><p class="clocknote">All times Central</p>
+</section>
+<footer><div class="wrap"><div><small>Rhythm &amp; Rails</small><p>4161 Helena Rd, Helena, AL 35080</p></div><a href="#top">Back to top ↑</a></div></footer></div>
+<div id="admin" hidden>
+<header><div class="wrap"><img src="../rhythm-rails-logo.png" alt="">Rhythm &amp; Rails <a href="/admin">← Dashboard</a></div></header>
+<main class="wrap">
+<p class="eyebrow">Venue admin &nbsp; / &nbsp; Menu</p><p id="saveStatus" role="status">Loading menu…</p><a href="https://rhythmnrails.com/menu/" target="_blank" rel="noopener">Guest menu ↗</a>
+<div class="adminTabs"><button id="mainTab">Main menu</button><button id="specialTab">Happy Hour</button></div>
+<section id="manager">
+<div class="sectionhead"><h2>Menu items</h2><button class="primary" id="newGroup">＋ Subcategory</button></div>
+<div id="shelves" role="group" aria-label="Menu item status">
+<button data-view="active">Menu <span></span></button>
+<button data-view="archive">Archive <span></span></button>
+<button data-view="bin">Recycle bin <span></span></button>
 </div>
-<div class="end-bottom"><span>© 2026 Rhythm &amp; Rails</span><div class="end-links"><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div></div>
-</div></footer>
+<p id="shelfNote"></p><p id="shelfError" role="alert"></p>
+<div id="filters"><select id="category" aria-label="Category"><option value="">All categories</option><option value="cocktails">Cocktails</option><option value="beer">Beer</option><option value="wine">Wine</option><option value="foodMenu">Food</option></select><input id="lookup" type="search" placeholder="Search menu" aria-label="Search menu"></div>
+<div id="total"></div><div id="sections"></div>
+<p class="clocknote">Saved changes appear on the guest menu immediately.</p>
+</section>
+<dialog class="paper" id="itemAction" aria-labelledby="actionTitle">
+<h2 id="actionTitle"></h2><p id="actionNote"></p><p role="alert" id="actionError"></p>
+<div id="choices"></div><button data-cancel autofocus>Cancel</button>
+</dialog>
+<dialog id="groupEdit" class="paper"><form id="groupForm">
+<h2 id="groupTitle">Add subcategory</h2>
+<label>Category<select id="parent"></select></label>
+<label>Subcategory name<input required maxlength="45" id="groupName" placeholder="e.g. House favorites"></label>
+<label>Serving note (optional)<input id="serving" maxlength="80" placeholder="e.g. 16 oz pints"></label>
+<p role="alert" id="groupError"></p>
+<div class="rightBtns"><button type="button" id="removeGroup" class="danger">Remove</button><button type="button" data-cancel>Cancel</button><button class="primary">Save</button></div>
+</form></dialog>
+<dialog id="product" class="paper">
+<form id="productForm">
+<div class="sectionhead"><h2 id="productTitle">Edit item</h2><button type="button" data-cancel aria-label="Close editor">×</button></div>
+<div id="split">
+<div class="fields">
+<div class="namePrice"><label>Item name<input required id="itemName" maxlength="75"></label><label>Price ($)<input required id="itemPrice" type="number" min="0" max="9999" step=".01"></label></div>
+<label>Subcategory<select id="belongs" required></select></label>
+<label>Menu description<textarea id="shortCopy" rows="2" placeholder="Shown below the item name"></textarea></label>
+<label>Tasting notes<input id="taste" placeholder="Citrus · Mint · Honey"></label>
+<label>Product description<textarea id="story" rows="4" placeholder="Tell guests about this item"></textarea></label>
+<label>Ingredients or serving details<textarea rows="2" id="spec" placeholder="Uses the menu description by default"></textarea></label>
+<label>Pairing suggestion<input id="pair"></label>
+</div>
+<div class="previewPane">
+<div class="sectionhead"><strong>Guest info preview</strong><button id="viewInfo" type="button">Open dialog ↗</button></div>
+<div class="sample">
+<div class="sampleTitle"><div id="sampleCat"></div><div class="sectionhead"><h3 id="sampleName"></h3><b id="samplePrice"></b></div><em id="sampleTaste"></em></div>
+<div class="picture"><img id="sampleImg" alt="Guest photo preview"></div>
+<div id="sampleText"></div></div>
+<input type="file" id="newImage" hidden accept="image/jpeg,image/png,image/webp">
+<div class="rightBtns"><button type="button" id="replaceImage">Replace photo</button><button type="button" id="recrop">Edit crop</button></div>
+<small>Fixed 3:2 photo · JPG, PNG or WebP</small>
+</div></div>
+<p id="productError" role="alert"></p>
+<div class="rightBtns saveRow"><button type="button" class="danger" id="removeProduct">Archive / Bin</button><button type="button" data-cancel>Cancel</button><button class="primary" id="saveProduct">Save item</button></div>
+</form></dialog>
+<dialog class="paper" id="wideCrop"><div class="sectionhead"><h2>Crop photo</h2><b>3 : 2</b></div>
+<p>Drag to frame the photo as it will appear in the info dialog.</p>
+<div class="picture" id="cropBox" tabindex="0" aria-label="Move image with arrow keys"><img id="wideImg" draggable="false" alt=""></div>
+<label for="wideZoom">Zoom <output id="widePct"></output></label>
+<input type="range" min="1" max="4" step=".01" id="wideZoom">
+<div class="rightBtns"><button id="wideReset">Reset</button><button data-cancel>Cancel</button><button id="useWide" class="primary">Use photo</button></div>
+</dialog>
+<section id="hh"><div class="sectionhead"><h2>Happy Hour</h2><button id="add">＋ Add item</button></div>
+<p>Choose when each special appears on the guest menu. All times are Central.</p>
+<div hidden><label>Preview date<input id="testDay" type="date" value="2026-12-18"></label><label>Time (CT)<input type="time" id="testTime" value="17:30"></label><button id="real">Use current time</button></div>
+<div class="sectionhead"><h3>Scheduled specials</h3><span id="count"></span></div>
+<div id="schedule"></div>
+<p class="clocknote">Times are local to Helena, Alabama.</p></section>
+</main>
+<dialog id="editor"><form id="form">
+<div class="sectionhead"><h2 id="heading">Add item</h2><button type="button" id="close" aria-label="Close">×</button></div>
+<label>Menu item<select id="drink"></select></label>
+<label id="other" hidden>Item name<input id="nameField" maxlength="60"></label>
+<div id="photoField" hidden>
+<input type="file" accept="image/jpeg,image/png,image/webp" id="upload" hidden>
+<img id="thumb" width="80" height="80" alt="Cropped item" hidden>
+<div><strong>Item photo</strong><div class="photoButtons">
+<button type="button" id="pick">＋ Add photo</button><button type="button" id="adjust" hidden>Edit crop</button><button type="button" id="clearPhoto" hidden>Remove</button>
+</div><small id="photoNote" role="status">Optional · JPG, PNG or WebP</small></div></div>
+<div class="pair"><label>Happy Hour price ($)<input type="number" min="0" max="999" step=".01" required id="amount" placeholder="8.00"></label>
+<label>Repeat<select id="repeat"><option value="weekly">Every week</option><option value="once">Once</option></select></label></div>
+<fieldset><legend>Days of the week</legend><div id="week"></div></fieldset>
+<label id="exact" hidden>Specific date<input type="date" id="date"></label>
+<div class="pair"><label>Starts (CT)<input type="time" id="start" required></label><label>Ends (CT)<input type="time" id="end" required></label></div>
+<p id="error" role="alert"></p>
+<div class="actions"><button type="button" id="cancel">Cancel</button><button id="save">Save special</button></div>
+</form></dialog>
+<dialog id="cropper" aria-labelledby="cropTitle">
+<div class="sectionhead"><h2 id="cropTitle">Crop photo</h2><span>1 × 1</span></div>
+<p role="status" id="cropLoading" hidden>Preparing photo…</p>
+<div id="cropControls"><p>Drag to position the photo inside the square.</p>
+<div id="frame"><canvas id="crop" width="640" height="640" tabindex="0" aria-label="Photo crop. Use arrow keys to move the image."></canvas></div>
+<label for="zoom">Zoom <output id="percent"></output></label>
+<input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
+</div><div class="cropTools"><button id="resetCrop">Reset</button><button id="cancelCrop">Cancel</button><button id="applyCrop">Use photo</button></div>
+</dialog></div>
 <dialog id="drink-detail" aria-labelledby="detail-name">
   <div class="detail-tools"><img style="border-radius:50%" src="../rhythm-rails-logo.png?v=rrhelena1" width="40" height="40" alt="Rhythm &amp; Rails"><div class="detail-summary" aria-hidden="true"><strong id="summary-name"></strong><span id="summary-price"></span></div><button type="button" class="close-detail" aria-label="Close drink details" autofocus>×</button></div>
   <article>
     <header class="detail-intro"><div class="detail-meta"><span id="detail-category"></span><span id="detail-price"></span></div><h2 id="detail-name"></h2><p id="detail-tasting"></p></header>
-    <img id="detail-photo" alt="" decoding="async" width="1000" height="667">
-    <div class="detail-copy"><h3>About the drink</h3><p id="detail-story"></p>
+    <div class="picture"><img id="detail-photo" alt="" decoding="async" width="1000" height="667"></div>
+    <div id="infoEdit" hidden><button id="infoReplace">Replace photo</button><button id="infoCrop">Edit crop</button></div><div class="detail-copy"><h3>About the drink</h3><p id="detail-story"></p>
     <h3 id="detail-spec-label"></h3><p id="detail-spec"></p>
     <h3>At the table</h3><p id="detail-pairing"></p></div>
   </article>
   <button type="button" class="next-detail">Next drink <span aria-hidden="true">→</span></button>
-</dialog><script defer src="visits.js"></script></body></html>
+</dialog>
+<script>
+const profiles = {
+  "The Coltrane": {
+    "story": "Spice is the thread through this Old Fashioned. The rye brings pepper, Angostura adds baking spice, and black walnut bitters take the finish in a darker, nuttier direction. Demerara rounds out the middle; orange oil lifts the first sip.",
+    "tasting": "Orange oil · Rye spice · Walnut",
+    "pairing": "Try it alongside smoked meat or roasted pecans.",
+    "image": {
+      "file": "coltrane-detail.jpg",
+      "alt": "Amber rye over a clear ice cube with an orange twist in a fluted rocks glass."
+    }
+  },
+  "The Diamond Cut": {
+    "story": "A Manhattan built on bottled-in-bond rye. Sweet vermouth softens the grain’s edge, while orange bitters bring out a citrus note that carries through to the dark cherry garnish.",
+    "tasting": "Dark cherry · Orange · Rye",
+    "pairing": "A good match for a seared steak or aged cheddar.",
+    "image": {
+      "file": "drink-images/the-diamond-cut.jpg",
+      "alt": "Deep red-brown rye Manhattan in a delicate stemmed coupe, one glossy dark Luxardo cherry, no ice."
+    }
+  },
+  "Southern Rails Sour": {
+    "story": "Black raspberry gives this bourbon sour its deep fruit note. Lemon keeps the Chambord bright, and a little Demerara ties the tart fruit back to the oak in the bourbon.",
+    "tasting": "Black raspberry · Lemon · Oak",
+    "pairing": "Try it with barbecue or something crisp and salty.",
+    "image": {
+      "file": "drink-images/southern-rails-sour.jpg",
+      "alt": "Ruby plum-colored bourbon sour in a rocks glass over ice, a single dark cherry, fresh lemon and black raspberry liqueur."
+    }
+  },
+  "The Humming Bird": {
+    "story": "Cold brew liqueur gives this Boulevardier-style drink a roasted bass note. Bourbon and sweet vermouth fill out the middle, then Campari and orange peel bring a bittersweet finish.",
+    "tasting": "Roasted coffee · Bitter orange · Bourbon",
+    "pairing": "Dark chocolate brings out the coffee and bitter orange.",
+    "image": {
+      "file": "drink-images/the-humming-bird.jpg",
+      "alt": "Mahogany bourbon, coffee liqueur, sweet vermouth and Campari in a low tumbler with a single orange twist."
+    }
+  },
+  "Peach State Julep": {
+    "story": "Fresh mint reaches your nose before the first sip. Under the crushed ice, peach and bourbon mingle with Demerara; as the ice melts, the drink gets softer and longer.",
+    "tasting": "Peach · Mint · Crushed ice",
+    "pairing": "Try it with pulled pork or a salty country ham.",
+    "image": {
+      "file": "drink-images/peach-state-julep.jpg",
+      "alt": "Frosted silver julep cup packed with crushed ice, fresh mint bouquet, peach-bourbon julep."
+    }
+  },
+  "The Soundcheck Dirty": {
+    "story": "Olive brine leads this vodka martini, with just a rinse of dry vermouth for a herbal edge. The blue cheese olives give you a rich, savory bite between sips.",
+    "tasting": "Briny · Herbal · Savory",
+    "pairing": "Pair it with charcuterie or enjoy it with the olive garnish.",
+    "image": {
+      "file": "drink-images/the-soundcheck-dirty.jpg",
+      "alt": "Pale slightly cloudy briny vodka martini in a classic V-shaped stemmed glass, two green olives stuffed with blue cheese on one pick."
+    }
+  },
+  "The 1873 Encore": {
+    "story": "Coffee appears twice here. Cold-brew concentrate supplies the roasted core, Mr. Black adds depth and sweetness, and vodka gives both a clean backdrop. Demerara smooths the finish.",
+    "tasting": "Cold brew · Roasted bean · Dark sugar",
+    "pairing": "Try it after dinner with chocolate or a buttery biscuit.",
+    "image": {
+      "file": "drink-images/the-1873-encore.jpg",
+      "alt": "Dark cold-brew vodka cocktail in a coupe, fine caramel crema and three coffee beans."
+    }
+  },
+  "Crossroads Collins": {
+    "story": "Gin, fresh lemon and Demerara make a bright sweet-and-sour base. Club soda stretches it into a tall Collins, leaving room for the gin’s botanicals to come through.",
+    "tasting": "Lemon zest · Botanicals · Bubbles",
+    "pairing": "A lively match for fried fish or a light salad.",
+    "image": {
+      "file": "drink-images/crossroads-collins.jpg",
+      "alt": "Sparkling transparent pale-lemon gin Collins in a tall narrow iced glass, bright lemon wheel and red cherry."
+    }
+  },
+  "Gibson on the Line": {
+    "story": "The pickled onion is what makes this gin martini a Gibson. Its tang cuts through the dry vermouth and gives the botanical gin a savory last note.",
+    "tasting": "Juniper · Dry herbs · Pickled onion",
+    "pairing": "Try it with oysters or a sharp cheese.",
+    "image": {
+      "file": "drink-images/gibson-on-the-line.jpg",
+      "alt": "Crystal-clear gin Gibson in a chilled Nick and Nora glass, two tiny ivory pickled cocktail onions on a pick."
+    }
+  },
+  "Iron Horse Mule": {
+    "story": "This mule starts with bourbon, which gives the ginger beer a warmer, rounder center. Lime cuts the sweetness, while a float of Angostura puts aromatic spice right at the surface.",
+    "tasting": "Ginger · Lime · Baking spice",
+    "pairing": "Try it with grilled sausage or smoky barbecue.",
+    "image": {
+      "file": "drink-images/iron-horse-mule.jpg",
+      "alt": "Bourbon mule in an aged copper mug, ginger beer, lime and visible reddish aromatic bitters float on the ice."
+    }
+  },
+  "Buck Creek Blues": {
+    "story": "Strawberry purée gives this vodka mule its fruit character. Fresh lime sharpens the berry, and the ginger beer leaves a little heat after the bubbles settle.",
+    "tasting": "Strawberry · Fresh lime · Ginger",
+    "pairing": "Try it with spicy wings or a tangy slaw.",
+    "image": {
+      "file": "drink-images/buck-creek-blues.jpg",
+      "alt": "Strawberry vodka mule in a hammered copper mug, rich strawberry-red drink around ice with a lime wedge."
+    }
+  },
+  "Cahaba Coal & Soul": {
+    "story": "Mezcal and pineapple pull in different directions: one smoky, the other juicy. Lime and ginger beer bring them together in a long, lively mule.",
+    "tasting": "Smoke · Pineapple · Ginger",
+    "pairing": "A good fit for grilled shrimp or charred vegetables.",
+    "image": {
+      "file": "drink-images/cahaba-coal-soul.jpg",
+      "alt": "Mezcal pineapple mule, golden pineapple juice with lime and ginger beer, crushed ice inside a copper mule mug."
+    }
+  },
+  "The Pan-American": {
+    "story": "A grapefruit-led tequila highball in the Paloma family. Soda keeps the drink light, lime adds zip, and the Tajín rim lets you choose how much chile and salt to bring into each sip.",
+    "tasting": "Grapefruit · Lime · Chile salt",
+    "pairing": "Try it with fish tacos or grilled corn.",
+    "image": {
+      "file": "drink-images/the-pan-american.jpg",
+      "alt": "Pale blush grapefruit paloma in a tall iced glass with a partial red Tajín rim."
+    }
+  },
+  "Electric Slide Margarita": {
+    "story": "Reposado tequila brings a little oak to the classic meeting of orange liqueur and lime. Agave smooths the citrus, with an optional hit of habanero bitters if you like heat.",
+    "tasting": "Lime · Orange peel · Agave",
+    "pairing": "Try it with tacos or a smoky salsa.",
+    "image": {
+      "file": "drink-images/electric-slide-margarita.jpg",
+      "alt": "Fresh pale golden reposado margarita on the rocks with lime and a coarse salt rim."
+    }
+  },
+  "Smoky Boxcar Margarita": {
+    "story": "Reposado tequila and mezcal share the base, lending oak and smoke to strawberry and lime. Orange liqueur rounds out the fruit, and the Tajín rim adds a tart, spicy edge.",
+    "tasting": "Strawberry · Smoke · Chile lime",
+    "pairing": "Try it with grilled peppers or chipotle-seasoned meat.",
+    "image": {
+      "file": "drink-images/smoky-boxcar-margarita.jpg",
+      "alt": "Strawberry mezcal margarita, vivid dusty rose, ice and a red chile-salt rim in a broad rocks glass."
+    }
+  },
+  "Coors Light": {
+    "story": "A light lager with a gentle grain note and an easy finish. On draft, the carbonation gives each sip a little lift without a heavy malt or hop aftertaste.",
+    "tasting": "Light-bodied · Clean · Crisp",
+    "pairing": "Pairs easily with fries or salted pretzels.",
+    "image": {
+      "file": "drink-images/coors-light.jpg",
+      "alt": "Very pale clear golden light lager with a neat finger of white head in a straight draft pint glass."
+    }
+  },
+  "Cahaba Blonde": {
+    "story": "A blonde ale is a gentle introduction to craft beer. Pale malt gives it a soft, bread-like center, with just enough hop character to keep the finish fresh.",
+    "tasting": "Pale malt · Soft grain · Easy finish",
+    "pairing": "Try it with a chicken sandwich or mild cheese.",
+    "image": {
+      "file": "drink-images/cahaba-blonde.jpg",
+      "alt": "Bright straw-gold blonde ale in a clean draft pint with fine creamy foam."
+    }
+  },
+  "Cahaba River Haze": {
+    "story": "For a draft pour on the juicy side, this hazy IPA puts hop aroma up front. A softer mouthfeel rounds out the impression of citrus and tropical fruit.",
+    "tasting": "Juicy · Citrus · Soft-bodied",
+    "pairing": "Try it with spicy chicken or citrus-dressed slaw.",
+    "image": {
+      "file": "drink-images/cahaba-river-haze.jpg",
+      "alt": "Hazy golden citrus-toned IPA in a gently curved craft beer pint, opaque juicy body and white foam."
+    }
+  },
+  "Cigar City Maduro Brown": {
+    "story": "A brown ale for drinkers who like malt to lead. Toasted, cocoa-like notes give it depth, with a rounder impression than a sharply hop-driven beer.",
+    "tasting": "Toasted malt · Cocoa · Rounded",
+    "pairing": "Try it with mushrooms, barbecue or a nutty cheese.",
+    "image": {
+      "file": "drink-images/cigar-city-maduro-brown.jpg",
+      "alt": "Deep chestnut brown ale in an English pub pint, mahogany edges and tan creamy head."
+    }
+  },
+  "Deschutes Fresh Squeezed IPA": {
+    "story": "Bright hop aromatics are the point of this IPA. Look for citrus and tropical fruit over a malt backbone, followed by enough bitterness to clear the palate.",
+    "tasting": "Citrus · Tropical hops · Bitter finish",
+    "pairing": "A good match for a burger or spicy wings.",
+    "image": {
+      "file": "drink-images/deschutes-fresh-squeezed-ipa.jpg",
+      "alt": "Bright copper-gold American IPA in a slightly tapered draft pint, compact ivory foam."
+    }
+  },
+  "Edmunds Oast Blackberry Raspberry Sour": {
+    "story": "Blackberry gives this fruit sour a darker berry note, while raspberry sharpens the aroma. The tart finish makes it a distinct choice among the draft pours.",
+    "tasting": "Blackberry · Raspberry · Tart",
+    "pairing": "Try it with a creamy cheese or a berry dessert.",
+    "image": {
+      "file": "drink-images/edmunds-oast-blackberry-raspberry-sour.jpg",
+      "alt": "Deep ruby blackberry-raspberry sour beer in a tulip beer glass with a faintly pink foam cap."
+    }
+  },
+  "Blue Moon": {
+    "story": "A wheat beer with a rounded texture and a citrus-and-spice character. It is a softer choice when you want something between a light lager and a hop-forward IPA.",
+    "tasting": "Wheat · Citrus · Gentle spice",
+    "pairing": "Try it with fish or a salad with citrus dressing.",
+    "image": {
+      "file": "drink-images/blue-moon.jpg",
+      "alt": "Cloudy honey-orange Belgian-style wheat beer in a tall curving wheat glass with white foam."
+    }
+  },
+  "Bud Light": {
+    "story": "An American light lager built around a light body and a brisk finish. Mild grain and lively carbonation leave plenty of room for food.",
+    "tasting": "Light grain · Bubbly · Clean",
+    "pairing": "Try it with wings or salty snacks.",
+    "image": {
+      "file": "drink-images/bud-light.jpg",
+      "alt": "Pale straw light lager with fine carbonation in a chilled slender pilsner glass."
+    }
+  },
+  "Budweiser": {
+    "story": "An American lager with a little more malt presence than its light counterpart. Mild hops and steady carbonation give the beer a balanced, familiar finish.",
+    "tasting": "Pale malt · Mild hops · Crisp",
+    "pairing": "Try it with a cheeseburger or grilled sausage.",
+    "image": {
+      "file": "drink-images/budweiser.jpg",
+      "alt": "Clear gold American lager in a straight pint glass with a full white head and fine bubbles."
+    }
+  },
+  "Corona Extra": {
+    "story": "A pale lager with a light malt note and a clean finish. Its restrained bitterness makes it a natural partner for fresh, citrusy flavors.",
+    "tasting": "Pale grain · Light body · Fresh finish",
+    "pairing": "Try it with fish tacos or chips and salsa.",
+    "image": {
+      "file": "drink-images/corona-extra.jpg",
+      "alt": "Bright pale-gold lager in a slim clear glass next to a single small lime wedge on the wood."
+    }
+  },
+  "Good People IPA": {
+    "story": "A hop-forward IPA with enough malt beneath the bitterness to keep the sip balanced. A good choice if you like a firmer hop finish.",
+    "tasting": "Hops · Malt · Firm bitterness",
+    "pairing": "Try it with grilled beef or sharp cheddar.",
+    "image": {
+      "file": "drink-images/good-people-ipa.jpg",
+      "alt": "Copper amber American IPA in a tulip pint, white lacing on the upper wall and rich hop-colored pour."
+    }
+  },
+  "Good People Hazy IPA": {
+    "story": "The hazy counterpart to the classic IPA emphasizes juicy hop aroma and a softer texture. Look for fruit on the nose before the bitterness arrives.",
+    "tasting": "Juicy hops · Citrus · Soft finish",
+    "pairing": "Try it with spicy food or grilled pineapple.",
+    "image": {
+      "file": "drink-images/good-people-hazy-ipa.jpg",
+      "alt": "Opaque apricot-gold hazy IPA in a stemless craft glass, dense white head."
+    }
+  },
+  "Good People Snake Handler": {
+    "story": "A double IPA with a bigger hop presence and a fuller malt backbone. The intensity makes this a beer to linger over between bites.",
+    "tasting": "Bold hops · Resin · Full-bodied",
+    "pairing": "Try it with blue cheese or richly sauced barbecue.",
+    "image": {
+      "file": "drink-images/good-people-snake-handler.jpg",
+      "alt": "Rich amber double IPA in a short tulip glass with tight foam and copper highlights."
+    }
+  },
+  "Miller Lite": {
+    "story": "A light pilsner-style lager with a gentle hop snap. The lean body and clean finish make the malt easy to pick out without lingering sweetness.",
+    "tasting": "Light malt · Gentle hops · Crisp",
+    "pairing": "Try it with a pretzel or fried chicken.",
+    "image": {
+      "file": "drink-images/miller-lite.jpg",
+      "alt": "Pale pilsner-style light lager in a tapering footed pilsner glass with a thin even foam cap."
+    }
+  },
+  "Modelo Especial": {
+    "story": "A golden lager with a rounded malt center and a crisp finish. There is a little more body here for dishes with char or spice.",
+    "tasting": "Golden malt · Balanced · Crisp",
+    "pairing": "Try it with grilled onions, tacos or roast chicken.",
+    "image": {
+      "file": "drink-images/modelo-especial.jpg",
+      "alt": "Golden Mexican lager in a footed beer glass with a dense white head and amber reflections."
+    }
+  },
+  "Pabst Blue Ribbon": {
+    "story": "A straightforward American lager with mild grain and modest bitterness. The clean carbonation makes it an easy companion to salty, crunchy food.",
+    "tasting": "Mild grain · Bubbles · Light finish",
+    "pairing": "Try it with fries or a slice of pizza.",
+    "image": {
+      "file": "drink-images/pabst-blue-ribbon.jpg",
+      "alt": "Pale gold American lager in a simple shaker pint with a loose white foam head."
+    }
+  },
+  "Stella Artois": {
+    "story": "A pale lager whose dry finish and gentle hop bitterness balance its malt. A crisp option when you want a little more definition at the end of the sip.",
+    "tasting": "Pale malt · Herbal hops · Dry finish",
+    "pairing": "Try it with fried seafood or roast chicken.",
+    "image": {
+      "file": "drink-images/stella-artois.jpg",
+      "alt": "Brilliant golden European lager in an elegant footed chalice with a tidy white foam collar."
+    }
+  },
+  "Ultra": {
+    "story": "One of the lighter-bodied selections on the list. Expect subtle grain, brisk carbonation and very little lingering sweetness.",
+    "tasting": "Light-bodied · Subtle grain · Brisk",
+    "pairing": "Try it with grilled chicken or a simple salad.",
+    "image": {
+      "file": "drink-images/ultra.jpg",
+      "alt": "Extra-pale straw light lager with lively carbonation in a slim straight-sided glass."
+    }
+  },
+  "Yuengling": {
+    "story": "For a familiar lager alongside food, this selection sits between the light beers and the more assertive IPAs on the list. Ask the bar which Yuengling offering is stocked today.",
+    "tasting": "Lager · Malt-led",
+    "pairing": "Try it with a burger or a toasted sandwich.",
+    "image": {
+      "file": "drink-images/yuengling.jpg",
+      "alt": "Clear amber lager in a gently tapered glass with an ivory foam cap."
+    }
+  },
+  "High Noon Seltzers": {
+    "story": "A sparkling alternative to beer, built around vodka, soda and fruit. The fruit character depends on the can, so ask which flavors are chilled today.",
+    "tasting": "Sparkling · Fruity · Light",
+    "pairing": "Try it with grilled shrimp or fresh fruit.",
+    "image": {
+      "file": "drink-images/high-noon-seltzers.jpg",
+      "alt": "A sparkling seltzer poured over ice in a tall glass."
+    }
+  },
+  "La Marca Prosecco": {
+    "story": "A personal bottle for one sparkling pour. White peach and honeysuckle give the wine its fragrant first impression, then lively bubbles keep the finish bright.",
+    "tasting": "White peach · Honeysuckle · Lively bubbles",
+    "pairing": "Try it with salty appetizers or mild cheese.",
+    "image": {
+      "file": "drink-images/la-marca-prosecco.jpg",
+      "alt": "Pale straw Prosecco in a slim tulip flute with a delicate column of rising bubbles."
+    }
+  },
+  "Cavit Pinot Grigio": {
+    "story": "Green apple and citrus give this white its crisp outline. Its clean finish makes the half-bottle an easy choice for two people sharing lighter food.",
+    "tasting": "Green apple · Citrus · Clean finish",
+    "pairing": "Try it with seafood or a lemon-dressed salad.",
+    "image": {
+      "file": "drink-images/cavit-pinot-grigio.jpg",
+      "alt": "Pale green-gold Pinot Grigio in a slender white wine glass, clean crystalline reflections, no garnish."
+    }
+  },
+  "Ceretto-Moscato d’Asti": {
+    "story": "Moscato Bianco gives this Piedmont wine its floral aroma. Gentle bubbles lift notes of melon, peach and orange blossom, with sweetness carrying through the finish.",
+    "tasting": "Sweet melon · Peach · Orange blossom",
+    "pairing": "Try it with a fruit dessert or a softly spiced dish.",
+    "image": {
+      "file": "drink-images/ceretto-moscato-d-asti.jpg",
+      "alt": "Pale gold lightly sparkling Moscato d’Asti in a small tulip-shaped wine stem with tiny scattered bubbles."
+    }
+  },
+  "Sonoma-Cutrer Chardonnay": {
+    "story": "This California Chardonnay balances two textures: crisp apple and lime up front, then a smoother, buttery oak finish. Choose it when you want a fuller white wine.",
+    "tasting": "Green apple · Lime · Buttery oak",
+    "pairing": "Try it with roast chicken or a creamy sauce.",
+    "image": {
+      "file": "drink-images/sonoma-cutrer-chardonnay.jpg",
+      "alt": "Rich golden Chardonnay in a broad white wine glass, saturated straw-colored rim, no bubbles."
+    }
+  },
+  "Josh Cellars Pinot Noir": {
+    "story": "Dark cherry and strawberry give this red its bright fruit character. A touch of warming oak spice follows without overwhelming the fruit.",
+    "tasting": "Dark cherry · Strawberry · Oak spice",
+    "pairing": "Try it with salmon or roasted mushrooms.",
+    "image": {
+      "file": "drink-images/josh-cellars-pinot-noir.jpg",
+      "alt": "Translucent garnet Pinot Noir in a generous rounded Burgundy glass, soft red highlights."
+    }
+  },
+  "Josh Cellars Cabernet Sauvignon": {
+    "story": "A fuller-bodied red led by black cherry and blackberry. Toasted oak adds depth toward the finish, making this the bolder of the two Josh Cellars reds on the list.",
+    "tasting": "Black cherry · Blackberry · Toasted oak",
+    "pairing": "Try it with grilled steak or aged cheddar.",
+    "image": {
+      "file": "drink-images/josh-cellars-cabernet-sauvignon.jpg",
+      "alt": "Deep inky ruby Cabernet Sauvignon in a tall Bordeaux wine glass, dark core and a burgundy rim."
+    }
+  }
+};
+
+for(const profile of Object.values(profiles))profile.image.file='../menu/'+profile.image.file;
+
+const dialog = document.querySelector('#drink-detail');
+const closeButton = dialog.querySelector('.close-detail');
+const nextButton = dialog.querySelector('.next-detail');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const toolbar = dialog.querySelector('.detail-tools');
+const title = dialog.querySelector('#detail-name');
+const price = dialog.querySelector('#detail-price');
+
+function updatePinnedTitle() {
+  if (!dialog.open) return;
+  const hiddenBelowBar = Math.max(title.getBoundingClientRect().bottom, price.getBoundingClientRect().bottom) <= toolbar.getBoundingClientRect().bottom;
+  toolbar.classList.toggle('show-summary', hiddenBelowBar);
+}
+dialog.addEventListener('scroll', updatePinnedTitle, {passive:true});
+const sizeObserver = new ResizeObserver(updatePinnedTitle);
+for (const element of [dialog, toolbar, title, price]) sizeObserver.observe(element);
+
+let current;
+let opener;
+
+function write(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+function display(row) {
+  current = row;
+  const name = row.querySelector('h4').textContent;
+  const profile = row.product;
+  const panel = row.closest('.panel');
+  const group = row.closest('.group');
+  const category = group.querySelector('h3').textContent;
+  const description = row.querySelector('p')?.textContent;
+  const serving = group.querySelector(':scope > div p')?.textContent;
+  write('detail-name', name);
+  write('detail-price', row.querySelector('.item > span').textContent);
+  write('summary-name', name);
+  write('summary-price', price.textContent);
+  toolbar.classList.remove('show-summary');
+  write('detail-category', panel.getAttribute('aria-label') + ' / ' + category);
+  write('detail-story', profile.story);
+  write('detail-tasting', profile.tasting);
+  write('detail-pairing', profile.pairing);
+  write('detail-spec-label', panel.id === 'beer'||panel.id==='wine'?'The pour':'Ingredients');
+  write('detail-spec',profile.spec||description||'');
+  for(const p of dialog.querySelectorAll('.detail-copy p'))p.hidden=p.previousElementSibling.hidden=!p.textContent;
+  const photo = dialog.querySelector('#detail-photo');
+  photo.alt = name;
+  showPhoto(photo,profile.photo);
+  nextButton.hidden=row.dataset.preview==='true';
+  document.querySelector('#infoEdit').hidden=!nextButton.hidden;
+  document.querySelector('#infoCrop').hidden=profile.photo.src==='../rhythm-rails-logo.png';
+  dialog.querySelector('.detail-copy h3').textContent=panel.id==='foodMenu'?'About the dish':'About the drink';
+  nextButton.firstChild.textContent=panel.id==='foodMenu'?'Next dish ':'Next drink ';
+  dialog.scrollTop = 0;
+}
+
+function openDetail(button) {
+  opener = button;
+  const origin = button.getBoundingClientRect();
+  display(button.closest('li'));
+  dialog.showModal();
+  const box = dialog.getBoundingClientRect();
+  const x = origin.left + origin.width / 2 - box.left;
+  const y = origin.top + origin.height / 2 - box.top;
+  if (!reducedMotion.matches) {
+    const radius = Math.hypot(Math.max(Math.abs(x), Math.abs(box.width-x)), Math.max(Math.abs(y), Math.abs(box.height-y)));
+    dialog.animate([
+      {clipPath: `circle(10px at ${x}px ${y}px)`},
+      {clipPath: `circle(${radius+2}px at ${x}px ${y}px)`}
+    ], {duration: 340, easing: 'cubic-bezier(.2,.75,.25,1)'});
+  }
+}
+
+for (const title of document.querySelectorAll('.list li h4')) {
+  const button = document.createElement('button');
+  button.className = 'drink-info';
+  button.type = 'button';
+  button.setAttribute('aria-label', 'About ' + title.textContent);
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-controls', dialog.id);
+  button.innerHTML = '<span aria-hidden="true">i</span>';
+  title.after(button);
+  button.addEventListener('click', () => openDetail(button));
+}
+closeButton.addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', event => {
+  if (event.target !== dialog) return;
+  const rect = dialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+});
+dialog.addEventListener('close', () => opener?.focus({preventScroll:true}));
+let advancing = false;
+nextButton.addEventListener('click', async () => {
+  if (advancing) return;
+  const previous = current;
+  if (!reducedMotion.matches) {
+    advancing = true;
+    await nextButton.animate([
+      {transform:'translateX(0)'}, {transform:'translateX(6px)'}, {transform:'translateX(0)'}
+    ], {duration:170, easing:'ease-out'}).finished;
+    advancing = false;
+    if (!dialog.open || current !== previous) return;
+  }
+  const rows = Array.from(current.closest('#foodMenu, .list').querySelectorAll('li:not([hidden])'));
+  display(rows[(rows.indexOf(current) + 1) % rows.length]);
+  closeButton.focus({preventScroll:true});
+  if (!reducedMotion.matches) dialog.querySelector('article').animate([{opacity:.35},{opacity:1}],{duration:180});
+});
+
+</script><script defer src="visits.js"></script><script src="pages.js"></script><script src="manager.js"></script></body></html>

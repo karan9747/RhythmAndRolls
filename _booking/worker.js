@@ -1,3 +1,5 @@
+import menuUI from './menu-bundle.html';
+import {expireMenu,menuRequest} from './menu.js';
 import {posterQuery,validPoster,savePoster} from './posters.js';
 import {actorLabel,entry,logView,activityPage,historyQuery,requestHistory} from './activity.js';
 import {archive,restore,binQuery,purge} from './recycle.js';
@@ -57,7 +59,7 @@ async function adminAccess(request,env,url,auth){
   });
   if(post && (request.headers.get('Origin')!==url.origin || request.headers.get('Content-Type')!=='application/json'))
     return error('Access denied',403);
-  if(Number(request.headers.get('Content-Length'))>18000) return error('Request too large',413);
+  if(Number(request.headers.get('Content-Length'))>(path==='/admin/catalog'?5000000:18000)) return error('Request too large',413);
   const db=env.DB;
   if(post && path==='/admin/login'){
     const credentials=await request.json().catch(()=>null);
@@ -132,6 +134,7 @@ export default {
   async scheduled(event,env){
     await purge(env.DB);
     await env.DB.prepare("DELETE FROM stage_holds WHERE release_ms<=unixepoch('subsec')*1000").run();
+    await expireMenu(env.DB);
   },
   async fetch(request,env,ctx) {
     const url = new URL(request.url);
@@ -149,7 +152,10 @@ export default {
     if (admin) {
       const response=await adminAccess(request,env,url,auth);
       if(response)return response;
-    } else if (!['/schedule','/apply','/rebook','/proposal'].includes(path)) return fail('Unknown page',404);
+    } else if(path==='/menu'||path.startsWith('/menu/'))return menuRequest(request,env,ctx,path,headers);
+    else if (!['/schedule','/apply','/rebook','/proposal'].includes(path)) return fail('Unknown page',404);
+    if(path==='/admin/menu'&&request.method==='GET')return new Response(menuUI,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+    if(path==='/admin/catalog')return menuRequest(request,env,ctx,path,headers,auth.actor);
     if(!admin && request.method==='OPTIONS') return new Response(null,{headers,status:204});
     if(path==='/admin/version' && request.method==='GET')return reply({version:env.RELEASE.id});
     const db=env.DB;

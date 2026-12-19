@@ -1,0 +1,102 @@
+#public{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+#public>main,#public>#kitchen,#public>#specials{margin-block:0}
+#public>footer{margin-top:auto}
+:root{--bar:0px;scroll-padding-top:calc(var(--nav) + 15px)}
+.top{position:relative;height:65px}
+.tabs,#current,.sectionhead,.deal,.adminrow,.actions,.tester,#week,#admin header .wrap{display:flex;align-items:center}
+.tabs{gap:clamp(20px,4vw,64px);height:100%}
+:root{scrollbar-gutter:stable}
+.jump{position:relative}
+.jump .search[hidden]{display:flex!important;visibility:hidden}nav{z-index:7}
+#current{display:none;background:none;text-align:left;border:0;padding:0;color:inherit;gap:15px}
+#current img,#admin header img{width:40px;height:40px;border-radius:50%}
+#current small{display:block;color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+#current strong{font:600 22px Georgia}
+nav.compact{background:#251513fa;color:var(--paper);box-shadow:0 4px 22px #230b0420}
+.compact .search{color:var(--gold)}.compact .jump>.tabs{display:none}.compact #current{display:flex}
+#jumpList{position:absolute;top:100%;left:0;background:var(--paper);color:var(--ink);padding:0 20px 14px;box-shadow:0 10px 24px #21080038;border-radius:0 0 14px 14px;max-height:65dvh;overflow:auto;width:min(100%,400px)}
+#jumpList .tabs{height:54px;justify-content:space-between;gap:8px}#jumpList>a{display:flex;justify-content:space-between;border-top:1px solid var(--line);height:44px;font:600 16px Georgia}
+#jumpList small{font:12px system-ui;color:#804536}
+#kitchen,#specials{padding:42px 0 65px;}
+#kitchen{text-align:center}#kitchen svg{color:var(--red);width:185px;height:145px}
+#kitchen .kicker{justify-content:center;color:var(--red);margin:12px 0}#kitchen .kicker:after{content:'';width:42px;border-top:1px solid}
+#kitchen h2,.sectionhead h2,#deals h2{font:400 clamp(34px,4vw,58px)/1.08 Georgia;letter-spacing:-.055em}
+#kitchen h2+p,#deals h2+p{margin:16px auto 25px;color:#725747;max-width:420px}
+.cta{display:inline-block;background:var(--ink);color:var(--paper);border-radius:24px;padding:12px 22px;font-weight:600}
+.sectionhead{justify-content:space-between;gap:12px}
+#now,.clocknote{font-size:14px;color:#735344}.clocknote{margin:24px 0}.clocknote a{text-decoration:underline}
+#deals{display:grid;grid-template-columns:1fr 1fr;gap:24px 54px;margin-top:24px}
+.deal{gap:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.deal img{width:110px;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.deal h3{font:600 24px/1.1 Georgia;margin:6px 0}
+.deal span,.adminrow small,.eyebrow{color:var(--red);font:700 11px system-ui;text-transform:uppercase;letter-spacing:.1em}
+.deal p{font-size:14px;color:#655045}
+.price{margin-left:auto;text-align:right;flex:none}.price b{font:600 30px Georgia;color:var(--red);display:block}.price del{color:#8e7566}
+#deals .empty{grid-column:1/-1;text-align:center;padding:40px 0}
+#admin{color:#143e33}#admin header{background:#123d31;color:white}
+#admin header .wrap{min-height:68px;gap:12px;font-weight:700;font-size:21px}
+#admin .wrap{max-width:920px}#admin header a{margin-left:auto;color:#ffdc92;font-size:14px}
+#admin button,#admin header a{font-weight:650}#admin button{background:#fffdf8;border:1px solid #d6cdbf;padding:10px 14px;border-radius:8px;font-size:14px}
+#admin #add,#admin #save{color:white;background:#123d31;border-color:#123d31}
+#admin .eyebrow{color:#7a6140;margin:34px 0 10px}
+#admin h2{font-weight:700;font-size:42px}#admin h3{font-size:20px}
+#admin .sectionhead+p,#admin .clocknote{color:#5b6962;font-size:15px;margin-top:10px}
+#admin .tester{background:#f4e8cc;border-radius:13px;padding:16px 20px;gap:15px;margin:26px 0 34px;align-items:end}
+.tester label{flex:1}#admin input,#admin select{border:1px solid #cfc8bc;background:#fffefa;border-radius:7px;padding:9px 10px;width:100%;min-width:0;height:44px;display:block;margin-top:5px;font:16px system-ui}
+#admin label,#admin legend{font-size:14px;font-weight:650;min-width:0}
+.adminrow{background:white;border:1px solid #ded5c4;border-radius:14px;margin:12px 0;padding:16px;gap:16px}
+.adminrow img{width:76px;height:76px;object-fit:cover;border-radius:10px}
+.adminrow h4{font:700 20px system-ui;margin:4px 0}.adminrow p{font-size:14px;color:#596860}
+.adminrow small{color:#816433}.adminrow small.active{color:#116c40}
+.actions{margin-left:auto;gap:8px;justify-content:flex-end}.actions button:last-child:not(#save){color:#942c22}
+#editor{color:#123d31;width:min(490px,95%);border:0;border-radius:18px;background:#fcf8ef;padding:24px;max-height:93dvh}
+#editor::backdrop{background:#0a211cb3;backdrop-filter:blur(3px)}
+#editor h2{font-size:32px}form{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+fieldset{padding:0;margin:0;border:0;min-width:0}#week{gap:4px;margin-top:7px}
+#week label{flex:1}#week span{display:block;text-align:center;padding:10px 0;border:1px solid #d3cabb;border-radius:6px;cursor:pointer}
+#week input{position:absolute;opacity:0;width:1px;height:1px}#week input:checked+span{background:#123d31;color:white}#week input:focus-visible+span{outline:2px solid orange}
+#error{color:#912f21;font-size:14px}#error:empty{display:none}
+@media(max-width:700px){
+.top{height:56px}.tabs{gap:6vw}#current{gap:10px}#current strong{font-size:18px}#current img{width:34px;height:34px}#current small{font-size:9px}
+#deals{grid-template-columns:1fr;gap:16px}.deal{gap:12px}.deal img{width:23%}.deal h3{font-size:19px}.deal p{font-size:13px}.price b{font-size:24px}
+#now{font-size:12px;text-align:right}#specials{padding-top:28px}
+#admin h2{font-size:32px}#admin header .wrap{font-size:16px;gap:6px}#admin header a{font-size:12px}#admin header img{width:30px;height:30px}
+#admin .tester,.adminrow{flex-wrap:wrap;padding:12px;gap:10px}.tester label{min-width:40%}.tester button{width:100%}
+.adminrow img{width:58px;height:60px}.adminrow>div:first-of-type{flex:1}.adminrow .actions{width:100%}.actions button{flex:1}
+#admin button{padding:10px 11px}#editor{padding:16px}#week span{font-size:12px}
+}
+.tabs{flex:1;max-width:490px;justify-content:space-between}
+.jump>.tabs{margin-right:22px}
+.tabs a{white-space:nowrap}
+#editor .actions{width:100%}
+#editor .actions button{white-space:nowrap}
+#current{min-width:0}#current span{min-width:0}#current strong{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#current svg,#current img{flex:none}
+@media(max-width:355px){.tabs{gap:10px}.tabs a{font-size:13px}#current strong{font-size:16px}}
+#specials:has(.empty){padding:20px 0}
+#specials:has(.empty) #deals{margin-top:0}
+#specials .empty{padding:18px 0}
+#specials:has(.empty) .clocknote{text-align:center;margin:8px 0}
+@media(max-width:355px){.hero p:last-child{min-height:2lh}}
+.adminrow img{height:auto;aspect-ratio:1;flex:none}
+.deal img{flex:none}
+#photoField{display:flex;align-items:center;gap:13px;padding:12px;border:1px dashed #aba893;background:#f5efdf;border-radius:12px;font-size:14px}
+#thumb{border-radius:9px;flex:none}
+.photoButtons,.cropTools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#admin .photoButtons button{font-size:13px;padding:7px 9px}
+.photoButtons{margin:6px 0}
+#admin #clearPhoto{background:none;border:none;color:#9a3424;padding-inline:0}
+#photoNote{color:#5e685f}
+#cropper{width:min(436px,94%);max-height:95dvh;overflow:auto;background:#fcf8ef;color:#123d31;border:0;border-radius:19px;padding:clamp(16px,4vw,26px)}
+#cropper::backdrop{background:#091f1bd1;backdrop-filter:blur(4px)}
+#cropper h2{font-size:32px}
+#cropper .sectionhead span{font-weight:650;font-size:13px;background:#f5e4be;padding:4px 12px;border-radius:20px}
+#cropper p{color:#53655c;font-size:14px;margin:8px 0 16px}
+#frame{position:relative;width:min(100%,49dvh);margin:auto}
+#crop{width:100%;display:block;touch-action:none;cursor:grab;border-radius:10px}
+#crop:active{cursor:grabbing}
+#frame:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(100% - 1px),#fff6 0),linear-gradient(transparent calc(100% - 1px),#fff6 0);background-size:33.3333% 33.3333%;border-radius:10px}
+#cropper label{display:flex;justify-content:space-between;margin-top:16px}
+#admin #zoom{padding:0;margin:0 0 12px;accent-color:#123d31;cursor:pointer}
+#admin #resetCrop{border:none;background:none;padding-inline:0;margin-right:auto}
+#admin #applyCrop{background:#123d31;color:white}
