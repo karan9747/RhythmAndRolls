@@ -100,3 +100,36 @@ fieldset{padding:0;margin:0;border:0;min-width:0}#week{gap:4px;margin-top:7px}
 #admin #zoom{padding:0;margin:0 0 12px;accent-color:#123d31;cursor:pointer}
 #admin #resetCrop{border:none;background:none;padding-inline:0;margin-right:auto}
 #admin #applyCrop{background:#123d31;color:white}
+
+#rail{box-shadow:inset 0 1px #dfd5c4;background:#fcf6ea}
+#sub{display:flex;align-items:center;gap:42px;overflow:auto;scrollbar-width:none}
+#sub button,#jumpList button{display:flex;gap:7px;align-items:center;justify-content:center;white-space:nowrap;background:none;border:none;font-weight:600;font-size:15px;height:53px;padding:0 3px;color:#61463b}
+#sub button{position:relative}
+#sub button:after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--red);transform:scaleX(0);transition:transform .25s}
+#sub [aria-pressed=true]:after{transform:scaleX(1)}
+#sub [aria-pressed=true],#jumpList [aria-pressed=true]{color:var(--red)}
+#jumpList button{width:100%;justify-content:start;border-top:1px solid #ded1bd}
+#sub svg{width:20px;height:20px}
+#public #foodMenu{margin:36px auto 65px}
+#public{overflow:clip}
+#public .jump>.tabs{flex:1}
+@media(max-width:700px){
+ #sub{gap:0;justify-content:space-between}
+ #sub button{font-size:14px;gap:4px;padding:0;height:49px}
+ #sub svg{width:17px;height:17px}
+ .brand{font-size:18px;gap:7px}
+}
+@media(max-width:365px){#sub button{font-size:13px}#sub svg{display:none}.brand{font-size:16px}}
+.compact #rail{display:none}
+nav .tabs a[aria-disabled=true]{color:#85786d;cursor:default}
+nav .tabs a[aria-disabled=true]:after{display:none}
+#banner{display:grid;grid-template-rows:1fr;overflow:clip;transition:grid-template-rows .46s cubic-bezier(.22,.8,.25,1)}
+#banner .hero{min-height:0;transition:opacity .32s ease,transform .46s cubic-bezier(.22,.8,.25,1)}
+#banner.collapsed{grid-template-rows:0fr}
+#banner.collapsed .hero{opacity:0;transform:translateY(-32px)}
+#public{overflow-anchor:none}
+@media(prefers-reduced-motion:reduce){
+ #banner,#banner .hero,#sub button:after{transition:none}
+}
+#sub{column-gap:clamp(14px,4vw,42px)}
+@media(max-width:700px){#sub{column-gap:10px}}

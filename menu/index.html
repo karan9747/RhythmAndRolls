@@ -62,16 +62,16 @@ h4,#beer h4{font-size:19px}.item>span{font-size:18px}.drink-info{width:30px;heig
 footer .wrap{flex-direction:column;gap:20px;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
-</style><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="manager.css"></head>
+</style><link rel="stylesheet" href="pages.css?v=tabs1"><link rel="stylesheet" href="manager.css"></head>
 <body id="top">
 <div id="public"><header class="top"><div class="wrap"><a class="brand" href="#top"><img src="../rhythm-rails-logo.png" alt="">Rhythm &amp; Rails</a><a class="home" href="/holiday.html">Venue home <b>↗</b></a></div></header>
-<section class="hero"><img src="../menu/coltrane.jpg" alt="The Coltrane with an orange twist"><div class="wrap"><p class="kicker">Old Town Helena, Alabama</p><h1>Drinks <i>Menu</i></h1><p>Live music &nbsp;·&nbsp; Craft cocktails &nbsp;·&nbsp; Cold Alabama beer</p></div></section>
+<div id="banner"><section class="hero"><img src="../menu/coltrane.jpg" alt="The Coltrane with an orange twist"><div class="wrap"><p class="kicker">Old Town Helena, Alabama</p><h1>Drinks <i>Menu</i></h1><p>Live music &nbsp;·&nbsp; Craft cocktails &nbsp;·&nbsp; Cold Alabama beer</p></div></section></div>
 <nav><div class="wrap jump">
 <div class="tabs"><a href="#drinks">Drinks</a><a href="#food">Food</a><a href="#happy">Happy Hour</a></div>
 <button id="current" aria-expanded="false"><img src="../rhythm-rails-logo.png" alt=""><span><small>Cocktails</small><strong>Bourbon &amp; Rye</strong></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
 <div id="jumpList" hidden><div class="tabs"><a href="#drinks">Drinks</a><a href="#food">Food</a><a href="#happy">Happy Hour</a></div></div>
 <button class="search" aria-label="Search drinks" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search drinks</span></button></div>
-<div class="wrap" id="find" hidden><input type="search" placeholder="Search drinks or ingredients" aria-label="Search drinks or ingredients"></div></nav>
+<div id="rail"><div class="wrap" id="sub" role="group" aria-label="Categories"></div></div><div class="wrap" id="find" hidden><input type="search" placeholder="Search drinks or ingredients" aria-label="Search drinks or ingredients"></div></nav>
 <main class="wrap list"><p id="empty" hidden>No drinks found. Try another name or ingredient.</p>
 <section class="panel" id="cocktails" aria-label="Cocktails"><h2>Cocktails</h2>
 <section class="group"><div><h3>Bourbon &amp; Rye</h3></div><ul>
@@ -731,10 +731,11 @@ nextButton.addEventListener('click', async () => {
     advancing = false;
     if (!dialog.open || current !== previous) return;
   }
-  const rows = Array.from(current.closest('#foodMenu, .list').querySelectorAll('li:not([hidden])'));
+  const rows = Array.from(current.closest('#foodMenu, .list').querySelectorAll('li')).filter(r=>!r.closest('[hidden]'));
+  if(!rows.length)return dialog.close();
   display(rows[(rows.indexOf(current) + 1) % rows.length]);
   closeButton.focus({preventScroll:true});
   if (!reducedMotion.matches) dialog.querySelector('article').animate([{opacity:.35},{opacity:1}],{duration:180});
 });
 
-</script><script defer src="visits.js"></script><script src="pages.js?v=header2"></script><script src="manager.js"></script></body></html>
+</script><script defer src="visits.js"></script><script src="pages.js?v=tabs1"></script><script src="manager.js?v=tabs1"></script></body></html>

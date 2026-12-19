@@ -48,8 +48,7 @@ function buildGroup(g,items=g.items){
  return section;
 }
 function rebuild(){
- groups.length=rows.length=catalog.length=0;
- document.querySelectorAll('#jumpList>a').forEach(a=>a.remove());
+ groups.length=catalog.length=0;
  get('drink').replaceChildren();
  for(const cat in labels){
   const panel=get(cat);
@@ -58,23 +57,16 @@ function rebuild(){
    const group={...source,items:source.items.filter(it=>!it.shelf)};
    if(!group.items.length)continue;
    const section=buildGroup(group);panel.append(section);
-   if(cat!=='foodMenu'){
-    section.id='group'+group.id;groups.push(section);rows.push(...section.querySelectorAll('li'));
-    const a=node('a',group.name);a.href='#'+section.id;a.append(node('small',labels[cat]));
-    a.onclick=e=>{e.preventDefault();if(location.hash===a.hash)route();else location.hash=a.hash};
-    get('jumpList').append(a);
-   }
+   section.dataset.category=group.name;
+   if(cat!=='foodMenu'){section.id='group'+group.id;groups.push(section)}
    for(const it of group.items){
-    catalog.push({...it,src:it.photo.src});get('drink').add(new Option(it.name+' · '+money(it.price),it.name));
+    catalog.push({...it,src:it.photo.src,category:cat==='foodMenu'?group.name:labels[cat]});get('drink').add(new Option(it.name+' · '+money(it.price),it.name));
    }
   }
  }
  get('drink').add(new Option('Custom item',''));
- filter();renderDeals();if(managing)listAdmin();
- if(page===1){
-  const food=!!get('foodMenu').querySelector('li');
-  get('foodMenu').hidden=!food;get('kitchen').hidden=food;
- }
+ renderDeals();
+ if(managing)listAdmin();else route(true);
  if(!managing&&dialog.open){
   const row=[...document.querySelectorAll('#public li')].find(r=>r.product?.id===current?.product?.id);
   if(row){const y=dialog.scrollTop;opener=row.querySelector('button');display(row);dialog.scrollTop=y}
@@ -341,7 +333,8 @@ box.onkeydown=e=>{
  if(d){e.preventDefault();move(...d)}
 };
 if(managing)get('manager').inert=get('hh').inert=true;
-rebuild();route();refreshMenu();connect();
+get('public').hidden=managing;get('admin').hidden=!managing;
+rebuild();refreshMenu();connect();
 setInterval(()=>{if(!document.hidden)refreshMenu()},15000);
 setInterval(()=>{if(managing&&view==='bin'&&!busy&&!get('itemAction').open)listAdmin()},60000);
 window.addEventListener('online',()=>{refreshMenu();connect()});

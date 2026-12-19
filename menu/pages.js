@@ -1,118 +1,126 @@
 const managing=location.pathname==='/admin/menu';
 const endpoint=managing?location.origin+'/admin/catalog':'https://rr-stage-preview.krk9747.workers.dev/menu';
-const rows=[...document.querySelectorAll('.list li')],panels=[...document.querySelectorAll('.list .panel')],links=[...document.querySelectorAll('nav a')];
-const find=document.querySelector('#find'),input=find.querySelector('input'),toggle=document.querySelector('.search'),nav=document.querySelector('nav');
-panels.forEach((p,i)=>p.querySelector('h2').dataset.number='0'+(i+1));
-for(const [i,row] of rows.entries()){
- const img=new Image();
- img.alt='';img.loading=i<4?'eager':'lazy';img.src=profiles[row.querySelector('h4').textContent].image.file;
- row.prepend(img);
- row.onclick=e=>{if(!e.target.closest('button'))row.querySelector('button').click()};
-}
-const $=id=>document.getElementById(id), groups=[...document.querySelectorAll('.list .group')];
-const pages=['drinks','food','happy'],targets=[document.querySelector('.list'),$('kitchen'),$('specials')],hero=document.querySelector('.hero');
-const tabs=[...document.querySelectorAll('.tabs a')];
-let page=0;
-groups.forEach((g,i)=>{
- g.id='group'+i;
- const a=document.createElement('a');a.href='#'+g.id;a.textContent=g.querySelector('h3').textContent;
- const small=document.createElement('small');small.textContent=g.closest('.panel').getAttribute('aria-label');a.append(small);$('jumpList').append(a);
+const one=s=>document.querySelector(s),many=s=>[...document.querySelectorAll(s)],$=id=>document.getElementById(id);
+const groups=many('.list .group'),catalog=[];
+const icons={'Cocktails':'M3 4h18l-9 10zM12 14v7m-5 0h10M7 8h10','Beer':'M4 8v13h12V8m0 2h3q2 0 2 2v4q0 2-2 2h-3M8 11v6m4-6v6M4 8a3 3 0 0 1 1-6q3-2 5 1a3 3 0 0 1 5 1q4 1 1 4Z','Wine':'M7 3h10l1 6a6 6 0 0 1-12 0zM6 9h12m-6 6v6m-4 0h8'};
+icons.Burgers='M3 10a9 7 0 0 1 18 0H3Zm0 4h18M3 17h18q0 4-4 4H7q-4 0-4-4Z';
+icons.Combos='M2 8h11v13H2zm13 2h7l-1 11h-5zM18 10l1-6h3M5 8V3m3 5V2m3 6V4';
+const nav=one('nav'),hero=one('.hero'),list=one('.list'),search=one('.search'),input=one('#find input');
+const panels=many('.list .panel');
+
+panels.forEach((p,i)=>{
+ p.querySelector('h2').dataset.number='0'+(i+1);
+ p.dataset.category=p.getAttribute('aria-label');
 });
+const sections={
+ drinks:[list,[],'Drinks <i>Menu</i>','../menu/coltrane.jpg','Live music · Craft cocktails · Cold Alabama beer'],
+ food:[$('foodMenu'),[],'Food <i>Menu</i>','food.jpg','Good food made for good company.'],
+ happy:[$('specials'),[],'Happy <i>Hour</i>','../menu/drink-images/electric-slide-margarita.jpg','Good company. Great pours.']
+};
+let page,selected,choices=[],start;
 function dropdown(on){$('jumpList').hidden=!on;$('current').setAttribute('aria-expanded',on)}
 $('current').onclick=()=>dropdown($('jumpList').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('#current,#jumpList'))dropdown(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')dropdown(false)});
 function sync(){
- if(page!==0||$('public').hidden)return;
- const compact=nav.getBoundingClientRect().top<=1;
+ if(!page||managing)return;
+ const compact=!$('banner').inert&&nav.getBoundingClientRect().top<=0;
  nav.classList.toggle('compact',compact);
  if(!compact)dropdown(false);
- const active=groups.filter(g=>!g.hidden);
- const edge=nav.offsetHeight+74;
- const g=active.filter((group,i)=>{
-  const panel=group.parentElement;
-  const first=panel!==active[i-1]?.parentElement;
-  return (first?panel:group).getBoundingClientRect().top<edge;
- }).pop()||active[0];
- const next=g?.querySelector('h3').textContent||'No matches';
- const label=g?.closest('.panel').getAttribute('aria-label')||'Drinks';
- if($('current').querySelector('strong').textContent!==next||$('current').querySelector('small').textContent!==label){
-  $('current').querySelector('small').textContent=label;
-  $('current').querySelector('strong').textContent=next;
-  if(!reducedMotion.matches)$('current').querySelector('span').animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:210});
+ const visible=sections[page][1].filter(s=>!s.hidden);
+ const at=list=>list.filter(s=>s.getBoundingClientRect().top<115).pop()||list[0];
+ const section=at(visible);
+ const group=page==='drinks'&&section?at([...section.querySelectorAll('.group:not([hidden])')]):null;
+ const small=group?section.dataset.category:({drinks:'Drinks',happy:'Happy Hour',food:'Food'})[page];
+ const text=group?.querySelector('h3').textContent||section?.dataset.category||'No matches';
+ if(one('#current strong').textContent!==text||one('#current small').textContent!==small){
+  one('#current small').textContent=small;one('#current strong').textContent=text;
+  if(!reducedMotion.matches)one('#current span').animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:200});
  }
 }
 function filter(){
- const q=input.value.trim().toLowerCase();
- for(const r of rows)r.hidden=!r.textContent.toLowerCase().includes(q);
- for(const group of document.querySelectorAll('.list .group'))group.hidden=!group.querySelector('li:not([hidden])');
- for(const p of panels)p.hidden=!p.querySelector('li:not([hidden])');
- document.querySelector('#empty').hidden=panels.some(p=>!p.hidden);
- sync();
+ const q=input.value.toLowerCase().trim();
+ let count=0;
+ for(const item of sections[page][1]){
+  let show=selected==='All'||item.dataset.category===selected;
+  if(page==='drinks'){
+   for(const r of item.querySelectorAll('li'))r.hidden=!r.textContent.toLowerCase().includes(q);
+   for(const g of item.querySelectorAll('.group'))g.hidden=!g.querySelector('li:not([hidden])');
+   show=show&&!!item.querySelector('li:not([hidden])');
+  }
+  item.hidden=!show;if(show)count++;
+ }
+ $('empty').hidden=!!count;sync();
 }
-function search(open){
- find.hidden=!open;toggle.setAttribute('aria-expanded',open);toggle.querySelector('span').textContent=open?'Close search':'Search drinks';
- if(open)input.focus({preventScroll:true});else{input.value='';filter();toggle.focus({preventScroll:true})}
+function go(k,c){
+ const hash='#'+k+(c?'/'+encodeURIComponent(c):'');
+ if(location.hash===hash)route();else location.hash=hash;
 }
-toggle.onclick=()=>search(find.hidden);
-input.onkeydown=e=>{if(e.key==='Escape')search(false)};
-input.oninput=()=>{filter();scrollTo({top:hero.offsetTop+hero.offsetHeight,behavior:'instant'})};
-window.addEventListener('scroll',sync,{passive:true});window.addEventListener('resize',sync);
-function route(){
- const hash=managing?'admin':location.hash.slice(1).replace(/^admin$/,'drinks');
- $('public').hidden=hash==='admin';$('admin').hidden=hash!=='admin';
+function route(refresh=false){
+ if(managing)return;
+ sections.drinks[1]=panels.filter(p=>p.querySelector('li'));
+ for(const p of panels)p.hidden=!p.querySelector('li');
+ sections.food[1]=many('#foodMenu .group');
+ sections.happy[1]=many('.deal');
+ const available=Object.keys(sections).filter(k=>sections[k][1].length);
+ const [key,cat]=location.hash.slice(1).split('/');
+ const anchor=groups.find(g=>g.id===key)||panels.find(p=>p.id===key);
+ const previous=page,old=choices.indexOf(selected);
+ page=available.includes(key)?key:available[0]||'drinks';
+ const [target,items,title,src,caption]=sections[page];
+ choices=['All',...new Set(items.map(i=>i.dataset.category).filter(c=>c!=='All'))];
+ const category=choices.length>2?choices.find(c=>encodeURIComponent(c)===cat):undefined;
+ selected=category||'All';
+ $('banner').inert=!!category;
+ $('banner').classList.toggle('collapsed',!!category);
  dropdown(false);
- if(hash!=='top')$('foodMenu').hidden=true;
- if(hash==='admin'){scrollTo({top:0,behavior:'instant'});renderDeals();return}
- const anchor=groups.find(g=>g.id===hash)||panels.find(p=>p.id===hash);
- if(!find.hidden)search(false);
- if(anchor&&page!==0){
-  page=0;targets.forEach((t,i)=>t.hidden=i!==0);
-  hero.hidden=false;toggle.hidden=false;
-  hero.querySelector('h1').innerHTML='Drinks <i>Menu</i>';
-  hero.querySelector('img').src='../menu/coltrane.jpg';
-  hero.querySelector('img').alt='The Coltrane';
-  hero.querySelector('p:last-child').textContent='Live music · Craft cocktails · Cold Alabama beer';
-  tabs.forEach(a=>a.hash==='#drinks'?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ for(const k in sections)sections[k][0].hidden=k!==page;
+ for(const a of many('.tabs a')){
+  const empty=!available.includes(a.hash.slice(1));
+  a.setAttribute('aria-disabled',String(empty));
+  a.tabIndex=empty?-1:0;
+  a.title=empty?'No items available right now':'';
+  if(a.hash==='#'+page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  a.onclick=e=>{e.preventDefault();if(!empty)go(a.hash.slice(1))};
  }
- if(!anchor&&hash!=='top'){
-  const old=page;
-  page=Math.max(0,pages.indexOf(hash));
-  targets.forEach((t,i)=>t.hidden=i!==page);
-  if(page===1&&$('foodMenu').querySelector('li')){$('foodMenu').hidden=false;$('kitchen').hidden=true}
-  nav.classList.remove('compact');
-  toggle.hidden=page!==0;
-  tabs.forEach(a=>a.hash==='#'+pages[page]?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  hero.hidden=false;
-  const [heading,image,alt,caption]=[
-   ['Drinks <i>Menu</i>','../menu/coltrane.jpg','The Coltrane','Live music · Craft cocktails · Cold Alabama beer'],
-   ['Food <i>Menu</i>','food.jpg','Double cheeseburger on a toasted bun','Good food made for good company.'],
-   ['Happy <i>Hour</i>','../menu/drink-images/electric-slide-margarita.jpg','Electric Slide Margarita','Good company. Great pours.']
-  ][page];
-  hero.querySelector('h1').innerHTML=heading;
-  hero.querySelector('img').src=image;
-  hero.querySelector('img').alt=alt;
-  hero.querySelector('p:last-child').textContent=caption;
-  renderDeals();
-  if(old!==page&&!reducedMotion.matches)for(const t of [targets[page],hero])t.animate([{opacity:.1,transform:'translateX('+((page-old)>0?35:-35)+'px)'},{opacity:1,transform:'none'}],{duration:310,easing:'ease-out'});
+
+ if(previous!==page){
+  one('h1').innerHTML=title;one('.hero img').src=src;one('.hero img').alt='';one('.hero p:last-child').textContent=caption;
+  input.value='';$('find').hidden=true;search.setAttribute('aria-expanded','false');search.hidden=page!=='drinks';
  }
- if(anchor)anchor.scrollIntoView();else scrollTo({top:0,behavior:'instant'});
- sync();
+ $('sub').replaceChildren();$('rail').hidden=choices.length<=2;
+ $('jumpList').querySelectorAll('button').forEach(b=>b.remove());
+ for(const c of choices){
+  const b=node('button',c);b.setAttribute('aria-pressed',selected===c);
+  if(Object.hasOwn(icons,c))b.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[c]+'"/></svg>');
+  const copy=b.cloneNode(true);copy.onclick=b.onclick=()=>go(page,c);
+  $('sub').append(b);$('jumpList').append(copy);
+  if(!refresh&&category===c&&previous===page)b.focus({preventScroll:true});
+ }
+ filter();
+ if(refresh)return;
+ if(anchor)anchor.scrollIntoView();
+ else if(scrollY>0)scrollTo({top:0,behavior:reducedMotion.matches?'instant':'smooth'});
+ if(previous&&!reducedMotion.matches){
+  const dir=previous===page?choices.indexOf(selected)-old:available.indexOf(page)-available.indexOf(previous);
+  target.animate([{opacity:.1,transform:'translateX('+Math.sign(dir)*28+'px)'},{opacity:1,transform:'none'}],{duration:310,easing:'ease-out'});
+ }
 }
-document.querySelectorAll('.tabs a,#jumpList>a,.brand,footer a').forEach(a=>a.onclick=e=>{
- e.preventDefault();if(location.hash===a.hash)route();else location.hash=a.hash;
-});
-window.addEventListener('hashchange',route);
-let finger;
-$('public').addEventListener('touchstart',e=>{finger=e.touches.length===1&&!e.target.closest('input')?e.touches[0]:null},{passive:true});
+search.onclick=()=>{
+ $('find').hidden=!$('find').hidden;search.setAttribute('aria-expanded',!$('find').hidden);
+ if($('find').hidden){input.value='';filter()}else input.focus({preventScroll:true});
+};
+input.oninput=()=>{filter();if(scrollY>nav.offsetTop)scrollTo({top:$('banner').offsetTop+$('banner').offsetHeight,behavior:'instant'})};
+document.onkeydown=e=>{if(e.key==='Escape'){dropdown(false);if(!$('find').hidden)search.click()}};
+window.addEventListener('hashchange',()=>route());window.addEventListener('scroll',sync,{passive:true});
+window.addEventListener('resize',sync);
+$('public').addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('nav,input')?e.touches[0]:null},{passive:true});
 $('public').addEventListener('touchend',e=>{
- if(!finger)return;
- const x=e.changedTouches[0].clientX-finger.clientX,y=e.changedTouches[0].clientY-finger.clientY;
- const dest=page+(x<0?1:-1);
- if(Math.abs(x)>65&&Math.abs(x)>Math.abs(y)*1.8&&pages[dest])location.hash=pages[dest];
- finger=null;
+ if(!start)return;
+ const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
+ start=null;if(Math.abs(dx)<58||Math.abs(dx)<Math.abs(dy)*1.5)return;
+ const next=choices[choices.indexOf(selected)+(dx<0?1:-1)];
+ if(next&&choices.length>2)go(page,next);
 },{passive:true});
-const catalog=rows.map(r=>({name:r.querySelector('h4').textContent,price:+r.querySelector('.item>span').textContent.slice(1),src:r.querySelector('img').src}));
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const state={live:true,offers:[]};
 function localNow(){
@@ -137,6 +145,7 @@ function renderDeals(){
   if(live){
    count++;
    const card=node('article','','deal'),copy=node('div'),price=node('div','','price');
+   card.dataset.category=product?.category||'Specials';
    copy.append(node('span','Until '+formatTime(o.end)),node('h3',o.name),node('p',(product&&product?.tasting)||'House special'));
    price.append(node('b',money(o.price)));if(product&&product.price>o.price)price.append(node('del',money(product.price)));
    card.append(photo.cloneNode(),copy,price);$('deals').append(card);
@@ -151,7 +160,15 @@ function renderDeals(){
  if(!count)$('deals').innerHTML='<div class="empty"><h2>Between rounds.</h2><p>Happy Hour is off the clock. The full drinks menu is still here.</p><a class="cta" href="#drinks">Browse drinks →</a></div>';
  document.querySelector('#specials h2').hidden=!count;
 }
-setInterval(()=>{if(state.live)renderDeals()},10000);
+setInterval(()=>{
+ if(document.hidden||!state.live||!state.offers.length)return;
+ const now=localNow();
+ if($('testTime').value!==now.time||$('testDay').value!==now.day){
+  const hadDeals=!!one('.deal');
+  renderDeals();
+  if(page==='happy'||hadDeals!==!!one('.deal'))route(true);
+ }
+},1000);
 for(const p of catalog)$('drink').add(new Option(p.name+' · '+money(p.price),p.name));
 $('drink').add(new Option('Custom item',''));
 days.forEach((day,i)=>{const l=node('label'),c=node('input');c.type='checkbox';c.value=i;l.append(c,node('span',day));$('week').append(l)});
@@ -189,7 +206,6 @@ $('form').onsubmit=async e=>{
  if(editing===-1)offers.unshift(o);else offers[editing]=o;
  if(await saveOffers(offers,'error'))$('editor').close()
 };
-route();
 
 // Keep the uncropped source with the applied square so the crop is reversible.
 let photoDraft, image, draft, drag, photoVersion=0;
