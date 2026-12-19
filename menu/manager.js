@@ -89,7 +89,7 @@ async function refreshMenu(){
   const data=await r.json();
   if(!busy&&(!managing||!document.querySelector('dialog[open]'))){
    const first=!revision;applyCatalog(data);
-   if(first&&!managing&&location.hash.startsWith('#group'))route();
+   if(first&&!managing&&/^#(group|cocktails|beer|wine|(?:food|happy)\/)/.test(location.hash))route();
    if(managing){
     get('manager').inert=get('hh').inert=false;
     if(get('saveStatus').textContent.startsWith('Loading'))get('saveStatus').textContent='Connected';
