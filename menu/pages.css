@@ -1,8 +1,7 @@
 #public{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 #public>main,#public>#kitchen,#public>#specials{margin-block:0}
 #public>footer{margin-top:auto}
-:root{--bar:0px;scroll-padding-top:calc(var(--nav) + 15px)}
-.top{position:relative;height:65px}
+:root{--bar:65px}
 .tabs,.sectionhead,.deal,.adminrow,.actions,.tester,#week,#admin header .wrap{display:flex;align-items:center}
 .tabs{gap:clamp(20px,4vw,64px);height:100%}
 :root{scrollbar-gutter:stable}
@@ -49,7 +48,7 @@ fieldset{padding:0;margin:0;border:0;min-width:0}#week{gap:4px;margin-top:7px}
 #week input{position:absolute;opacity:0;width:1px;height:1px}#week input:checked+span{background:#123d31;color:white}#week input:focus-visible+span{outline:2px solid orange}
 #error{color:#912f21;font-size:14px}#error:empty{display:none}
 @media(max-width:700px){
-.top{height:56px}.tabs{gap:6vw}
+:root{--bar:56px}.tabs{gap:6vw}
 #deals{grid-template-columns:1fr;gap:16px}.deal{gap:12px}.deal img{width:23%}.deal h3{font-size:19px}.deal p{font-size:13px}.price b{font-size:24px}
 #now{font-size:12px;text-align:right}#specials{padding-top:28px}
 #admin h2{font-size:32px}#admin header .wrap{font-size:16px;gap:6px}#admin header a{font-size:12px}#admin header img{width:30px;height:30px}
@@ -95,8 +94,12 @@ fieldset{padding:0;margin:0;border:0;min-width:0}#week{gap:4px;margin-top:7px}
 #sub{display:flex;align-items:center;gap:42px;overflow:auto;scrollbar-width:none}
 #sub button{display:flex;gap:7px;align-items:center;justify-content:center;white-space:nowrap;background:none;border:none;font-weight:600;font-size:15px;height:53px;padding:0 3px;color:#61463b}
 #sub button{position:relative}
-#sub button:after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--red);transform:scaleX(0);transition:transform .25s}
-#sub [aria-pressed=true]:after{transform:scaleX(1)}
+.tabs,#sub{position:relative}
+.tabs::after,#sub::after{
+ content:'';position:absolute;bottom:0;left:0;height:3px;background:var(--red);pointer-events:none;
+ width:var(--line-width,0px);transform:translateX(var(--line-x,0px));
+ transition:transform .32s cubic-bezier(.2,.75,.25,1),width .32s cubic-bezier(.2,.75,.25,1);
+}
 #sub [aria-pressed=true]{color:var(--red)}
 #sub svg{width:20px;height:20px}
 #public #foodMenu{margin:36px auto 65px}
@@ -115,10 +118,10 @@ fieldset{padding:0;margin:0;border:0;min-width:0}#week{gap:4px;margin-top:7px}
 #banner.collapsed .hero{opacity:0;transform:translateY(-32px)}
 #public{overflow-anchor:none}
 @media(prefers-reduced-motion:reduce){
- #banner,#banner .hero,#sub button:after{transition:none}
+ #banner,#banner .hero,#sub::after,.tabs::after{transition:none}
 }
 #sub{column-gap:clamp(14px,4vw,42px)}
 @media(max-width:700px){#sub{column-gap:10px}}
 #deals .dealGroup{grid-column:1/-1;display:grid;grid-template-columns:inherit;gap:inherit}
 .dealGroup>h3{grid-column:1/-1;font:700 14px system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--red);padding-bottom:10px;border-bottom:1px solid var(--line)}
-:root{scroll-padding-top:calc(var(--nav) + 70px)}
+:root{scroll-padding-top:calc(var(--bar) + var(--nav) + 70px)}

@@ -1,4 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#201311"><title>Drinks Menu • Rhythm & Rails</title>
+<link rel="icon" type="image/png" href="../rhythm-rails-logo.png?v=rrhelena1">
+<link rel="apple-touch-icon" href="../rhythm-rails-logo.png?v=rrhelena1">
 <link rel="stylesheet" href="../menu/drink-details.css">
 <style>
 *{box-sizing:border-box}
@@ -23,8 +25,7 @@ h1 i{color:var(--gold);margin-left:.05em}.hero p:last-child{color:#f4dfc6;font:i
 nav{position:sticky;top:var(--bar);z-index:4;background:#fffaf1f7;backdrop-filter:blur(12px);box-shadow:0 1px var(--line),0 5px 15px #46271808}
 .jump{height:var(--nav);gap:clamp(25px,4vw,65px)}
 nav a{gap:9px;height:100%;position:relative;font-size:16px;font-weight:600}
-nav a:after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--red);transform:scaleX(0);transition:transform .22s}
-nav a[aria-current],nav a:hover{color:var(--red)}nav a[aria-current]:after{transform:scaleX(1)}
+nav a[aria-current],nav a:hover{color:var(--red)}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .search{margin-left:auto;display:flex;align-items:center;gap:9px;color:#795745;border:0;background:none;padding:8px 0;font-size:14px;font-weight:600}
 #find{padding:0 0 14px}input{width:100%;border:1px solid var(--line);padding:12px 15px;background:white;border-radius:8px;user-select:text}
@@ -62,7 +63,7 @@ h4,#beer h4{font-size:19px}.item>span{font-size:18px}.drink-info{width:30px;heig
 footer .wrap{flex-direction:column;gap:20px;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
-</style><link rel="stylesheet" href="pages.css?v=jump1"><link rel="stylesheet" href="manager.css"></head>
+</style><link rel="stylesheet" href="pages.css?v=slide1"><link rel="stylesheet" href="manager.css"></head>
 <body id="top">
 <div id="public"><header class="top"><div class="wrap"><a class="brand" href="#top"><img src="../rhythm-rails-logo.png" alt="">Rhythm &amp; Rails</a><a class="home" href="/holiday.html">Venue home <b>↗</b></a></div></header>
 <div id="banner"><section class="hero"><img src="../menu/coltrane.jpg" alt="The Coltrane with an orange twist"><div class="wrap"><p class="kicker">Old Town Helena, Alabama</p><h1>Drinks <i>Menu</i></h1><p>Live music &nbsp;·&nbsp; Craft cocktails &nbsp;·&nbsp; Cold Alabama beer</p></div></section></div>
@@ -736,4 +737,4 @@ nextButton.addEventListener('click', async () => {
   if (!reducedMotion.matches) dialog.querySelector('article').animate([{opacity:.35},{opacity:1}],{duration:180});
 });
 
-</script><script defer src="visits.js"></script><script src="pages.js?v=jump1"></script><script src="manager.js?v=jump1"></script></body></html>
+</script><script defer src="visits.js"></script><script src="pages.js?v=slide1"></script><script src="manager.js?v=jump1"></script></body></html>
