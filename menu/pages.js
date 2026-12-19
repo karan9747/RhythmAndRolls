@@ -23,7 +23,7 @@ $('current').onclick=()=>dropdown($('jumpList').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('#current,#jumpList'))dropdown(false)});
 function sync(){
  if(!page||managing)return;
- const compact=!$('banner').inert&&nav.getBoundingClientRect().top<=0;
+ const compact=sections[page][1].length>0&&!$('banner').inert&&nav.getBoundingClientRect().top<=0;
  nav.classList.toggle('compact',compact);
  if(!compact)dropdown(false);
  const visible=sections[page][1].filter(s=>!s.hidden);
@@ -61,26 +61,24 @@ function route(refresh=false){
  for(const p of panels)p.hidden=!p.querySelector('li');
  sections.food[1]=many('#foodMenu .group');
  sections.happy[1]=many('.deal');
- const available=Object.keys(sections).filter(k=>sections[k][1].length);
+ const available=Object.keys(sections);
  const [key,cat]=location.hash.slice(1).split('/');
  const anchor=groups.find(g=>g.id===key)||panels.find(p=>p.id===key);
  const previous=page,old=choices.indexOf(selected);
  page=available.includes(key)?key:available[0]||'drinks';
- const [target,items,title,src,caption]=sections[page];
+ const [panel,items,title,src,caption]=sections[page];
+ const target=page==='food'&&!items.length?$('kitchen'):panel;
  choices=['All',...new Set(items.map(i=>i.dataset.category).filter(c=>c!=='All'))];
  const category=choices.length>2?choices.find(c=>encodeURIComponent(c)===cat):undefined;
  selected=category||'All';
  $('banner').inert=!!category;
  $('banner').classList.toggle('collapsed',!!category);
  dropdown(false);
- for(const k in sections)sections[k][0].hidden=k!==page;
+ for(const k in sections)sections[k][0].hidden=sections[k][0]!==target;
+ $('kitchen').hidden=target!==$('kitchen');
  for(const a of many('.tabs a')){
-  const empty=!available.includes(a.hash.slice(1));
-  a.setAttribute('aria-disabled',String(empty));
-  a.tabIndex=empty?-1:0;
-  a.title=empty?'No items available right now':'';
   if(a.hash==='#'+page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
-  a.onclick=e=>{e.preventDefault();if(!empty)go(a.hash.slice(1))};
+  a.onclick=e=>{e.preventDefault();go(a.hash.slice(1))};
  }
 
  if(previous!==page){
@@ -89,7 +87,7 @@ function route(refresh=false){
  }
  $('sub').replaceChildren();$('rail').hidden=choices.length<=2;
  $('jumpList').querySelectorAll('button').forEach(b=>b.remove());
- for(const c of choices){
+ for(const c of choices.length>2?choices:[]){
   const b=node('button',c);b.setAttribute('aria-pressed',selected===c);
   if(Object.hasOwn(icons,c))b.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[c]+'"/></svg>');
   const copy=b.cloneNode(true);copy.onclick=b.onclick=()=>go(page,c);

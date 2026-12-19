@@ -121,8 +121,6 @@ fieldset{padding:0;margin:0;border:0;min-width:0}#week{gap:4px;margin-top:7px}
 }
 @media(max-width:365px){#sub button{font-size:13px}#sub svg{display:none}.brand{font-size:16px}}
 .compact #rail{display:none}
-nav .tabs a[aria-disabled=true]{color:#85786d;cursor:default}
-nav .tabs a[aria-disabled=true]:after{display:none}
 #banner{display:grid;grid-template-rows:1fr;overflow:clip;transition:grid-template-rows .46s cubic-bezier(.22,.8,.25,1)}
 #banner .hero{min-height:0;transition:opacity .32s ease,transform .46s cubic-bezier(.22,.8,.25,1)}
 #banner.collapsed{grid-template-rows:0fr}
