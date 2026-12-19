@@ -186,6 +186,18 @@ dialog input,dialog select,#login input{width:100%}
 #appFooter #logButton:hover{background:#255649}
 #app>main:has(#eventPage:not([hidden]))>nav,#app>main:has(#eventPage:not([hidden]))>#notificationSetup{display:none}
 @media(max-width:650px){header .wrap>.line{width:100%;gap:6px}header .wrap>.line button{flex:1;padding:10px 3px;font-size:14px}#appFooter .line{gap:6px}}
+#reload{min-width:146px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#reload svg{width:17px;height:17px;flex:none}
+#reload:disabled{opacity:1;color:#123d31;background:#ffe5a5;cursor:progress}
+#reload:disabled svg{animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+header{overflow:hidden}
+header:has(#reload:disabled):after{content:"";position:absolute;bottom:0;height:3px;width:55%;background:linear-gradient(90deg,transparent,#ffdf87,transparent);animation:run 1.4s ease-in-out infinite}
+@keyframes run{from{left:-55%}to{left:100%}}
+.glint{position:absolute;pointer-events:none;border-radius:5px;z-index:2;background:linear-gradient(105deg,#d7e4dd 30%,#fffdf6 46%,#ffebac 51%,#d7e4dd 66%);background-size:320% 100%;animation:shine 1.25s linear infinite}
+@keyframes shine{0%{background-position:100% 0}100%{background-position:0 0}}
+@media(max-width:650px){#reload{min-width:121px;gap:4px;font-size:13px!important}#reload svg{width:15px}}
+@media(prefers-reduced-motion:reduce){.glint,#reload:disabled svg,header:has(#reload:disabled):after{animation:none}}
 </style>
 <section id="gate">
 <img src="/icon-192.png?v=rrhelena1" alt="" width="64" height="64">
@@ -202,7 +214,7 @@ dialog input,dialog select,#login input{width:100%}
 <button class="save">Sign in</button><span role="alert" id="loginError"></span>
 </form></section>
 <div id="app" hidden>
-<header><div class="wrap"><h1><img src="/icon-192.png?v=rrhelena1" width="36" height="36" alt="">Rhythm &amp; Rails · Venue admin</h1><div class="line"><button id="reload">Refresh</button><button id="eventBtn" aria-pressed="false">Event log</button><button id="logout">Sign out</button></div></div>
+<header><div class="wrap"><h1><img src="/icon-192.png?v=rrhelena1" width="36" height="36" alt="">Rhythm &amp; Rails · Venue admin</h1><div class="line"><button id="reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" aria-hidden="true"><path d="M21 10a9 9 0 1 0-2 8M21 3v7h-7"/></svg><span aria-live="polite">Refresh</span></button><button id="eventBtn" aria-pressed="false">Event log</button><button id="logout">Sign out</button></div></div>
 <div class="wrap" role="status" aria-live="polite"><button id="alert" hidden></button></div></header>
 <dialog id="activity" aria-labelledby="logTitle">
 <div class="line"><h2 id="logTitle">Activity log</h2><button id="closeLog">Close</button></div>
@@ -566,7 +578,16 @@ function updateApplications(rows){
  if(tab==='performers')renderPerformers();
  renderApplications();
 }
-async function load(path,body){
+// Join an in-flight dashboard read when Refresh is pressed during live sync.
+let dashboardRequest;
+function load(path,body){
+ if(body)return loadDashboard(path,body);
+ if(!dashboardRequest && !busy){
+  dashboardRequest=loadDashboard().finally(()=>{dashboardRequest=null});
+ }
+ return dashboardRequest || Promise.resolve();
+}
+async function loadDashboard(path,body){
  if(busy)return;
  busy=true;
  $('message').textContent='';
@@ -1157,10 +1178,12 @@ const tabs=['requests','shows','hours','visitors','performers'];
 const resume=sessionStorage.getItem('rails-tab');
 if(tabs.includes(resume))tab=resume;
 sessionStorage.removeItem('rails-tab');
-let fetchingVisitors=false;
-async function refreshVisitors(){
- if(tab!=='visitors' || document.hidden || fetchingVisitors)return;
- fetchingVisitors=true;
+let visitorRequest;
+function refreshVisitors(){
+ if(tab!=='visitors' || document.hidden)return;
+ return visitorRequest??=loadVisitors().finally(()=>{visitorRequest=null});
+}
+async function loadVisitors(){
  const status=$('visitorStatus');
  if(!$('visitorRows').childElementCount)status.textContent='Loading daily counts…';
  try{
@@ -1189,7 +1212,7 @@ async function refreshVisitors(){
   status.textContent='Updates every 15 seconds while this tab is open.';
  }catch{
   status.textContent='Counts may be out of date. Retrying automatically…';
- }finally{fetchingVisitors=false;}
+ }
 }
 setInterval(refreshVisitors,15000);
 document.addEventListener('visibilitychange',refreshVisitors);
@@ -1285,7 +1308,68 @@ for(const id of tabs)$(id).onclick=()=>{
 for(const id of ['mode','date','day'])$(id).onchange=()=>{if(!originalDate)fill()};
 $('action').onchange=changeAction;
 $('filter').onchange=renderApplications;
-$('reload').onclick=()=>tab==='visitors'?refreshVisitors():load();
+// Measure rendered text without replacing controls or disturbing expanded cards.
+function paintRefresh(main,layer){
+ const fragment=document.createDocumentFragment();
+ const range=document.createRange();
+ function scan(root){
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while(walk.nextNode()){
+   const node=walk.currentNode, parent=node.parentElement;
+   if(!parent || !node.textContent.trim() ||
+      parent.closest('[hidden],style,script,button,select,nav,dialog,summary:not(.record summary),h2,label,.arrow,thead,#listGuide,#guide,#traffic>p'))continue;
+   range.selectNodeContents(node);
+   for(const box of range.getClientRects()){
+    if(!box.width || !box.height)continue;
+    const line=document.createElement('div');
+    line.className='glint';
+    Object.assign(line.style,{
+     left:(box.left+scrollX-1)+'px',top:(box.top+scrollY)+'px',
+     width:(box.width+2)+'px',height:box.height+'px',
+     animationDelay:(-1.2+(box.top%600)*.0005)+'s'
+    });
+    fragment.append(line);
+   }
+  }
+ }
+ scan(main);
+ for(const id of ['eventPage','performerPage']){
+  if(!$(id).hidden)scan($(id).shadowRoot);
+ }
+ layer.replaceChildren(fragment);
+}
+
+$('reload').onclick=async()=>{
+ const button=$('reload'),main=document.querySelector('#app>main');
+ if(button.disabled || (busy && !dashboardRequest))return;
+ const request=tab==='visitors'?refreshVisitors():load();
+ if(!request)return;
+ const layer=document.createElement('div');
+ layer.setAttribute('aria-hidden','true');
+ document.body.append(layer);
+ button.disabled=true;
+ button.querySelector('span').textContent='Refreshing…';
+ main.setAttribute('aria-busy','true');
+ main.inert=true;
+ let frame;
+ const paint=()=>{
+  cancelAnimationFrame(frame);
+  frame=requestAnimationFrame(()=>paintRefresh(main,layer));
+ };
+ try{
+  paint();
+  window.addEventListener('resize',paint);
+  await request;
+ }finally{
+  window.removeEventListener('resize',paint);
+  cancelAnimationFrame(frame);
+  layer.remove();
+  main.inert=false;
+  main.removeAttribute('aria-busy');
+  button.disabled=false;
+  button.querySelector('span').textContent='Refresh';
+ }
+};
 $('form').onsubmit=event=>{
  event.preventDefault();
  const key=$('mode').value==='weekly'?$('day').value:$('date').value;
